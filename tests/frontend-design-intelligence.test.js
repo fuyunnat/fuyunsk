@@ -116,3 +116,13 @@ test('产品页面过大占屏时检查密度而非全局缩小', () => {
   assertAgentDelegates(agent);
   assert.match(fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8'), /太大占屏/);
 });
+
+test('高质感量化工艺同时覆盖日常界面质量与视觉设计专项，且不破坏原样迁移边界', () => {
+  const quality = fs.readFileSync(path.join(refs, 'frontend-interface-quality.md'), 'utf8');
+  for (const token of ['同心圆角', '外圆角 = 内圆角 + 内边距', '90% 中性色', 'tabular-nums', 'min-h-dvh', 'cubic-bezier(0.16, 1, 0.3, 1)', '已有项目或原样迁移继续沿用原样式约定']) {
+    assert.ok(quality.includes(token), `界面质量缺少量化工艺：${token}`);
+  }
+  for (const token of ['去 AI 塑料感硬自检', '光学平衡优于纯几何居中', '外圆角 = 内圆角 + 内边距']) {
+    assert.ok(design.includes(token), `视觉设计缺少高阶工艺：${token}`);
+  }
+});
