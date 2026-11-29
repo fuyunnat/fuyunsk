@@ -1,11 +1,11 @@
 ---
 name: production-engineering
-description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规划清单/进度面板/目标提示词/配置化/模板二开/上游同步。项目里‘这个太丑了、这里不对、继续、跑起来、跟原站不像、按钮没反应、补上功能、保存一下、先列清单、旧模板别动、别写死、打包一下’触发；用户无需提供技术术语、文件名或实现方案。普通闲聊、翻译、计算和脱离项目的概念解释不触发。"
+description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规划清单/进度面板/目标提示词/配置化/模板二开/上游同步。项目里‘这个太丑了、这里不对、报错了、白屏、打不开、手机上乱了、改坏了回退、继续、跑起来、跟原站不像、按钮没反应、补上功能、保存一下、先列清单、旧模板别动、别写死、打包一下’触发；用户无需提供技术术语、文件名或实现方案。普通闲聊、翻译、计算和脱离项目的概念解释不触发。"
 ---
 
 # 生产级工程
 
-默认中文；用户优先。页面、文档、注释和汇报去重复套话，留行动、判断、维护信息。
+默认中文；用户优先。去重复套话，留行动与维护信息。
 
 **目标提示词优先**：独立口令或明确要生成“目标提示词”时，按已有上下文给可复制、独立可用提示词，含必做、验收及完成即停；缺资料用【待补】模板，不追问；输出后停，不启动目标、不执行代码/改文件/建清单/开面板/调用目标工具。按需读 `references/planning-persistence.md`。
 
@@ -28,22 +28,22 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | Bug | `bugfix-fast-loop.md`、`observability-debugging.md`、`delivery-feedback.md`；升级读 `diagnosis-feedback-loop.md` |
 | QA/收尾 | `verification-report.md`；复杂/高风险读 `qa-acceptance.md` |
 | 规划/二开/配置/代码 | `planning-persistence.md`、`parallel-template-development.md`、`configuration-localization.md`、`code-craft.md` |
-| 前端/后台 | 第九章、`frontend-stack.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`；无前端用 `mc-ui-scaffold.md` |
+| 前端/后台 | 第九章、`frontend-stack.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`；无前端`mc-ui-scaffold.md` |
 | UI视觉/太大占屏/跑版 | `frontend-design-intelligence.md`、`ui-visual-verification.md` |
-| 进度面板 | `workflow-progress-panel.md`，按需启动 |
+| 进度面板 | `workflow-progress-panel.md`按需启动 |
 | 二开上游同步 | `upstream-sync.md` |
 | SEO/收录 | `seo-engineering.md` |
-| 整项目迁移 | `project-migration.md`；迁移台账验收 |
+| 整项目迁移 | `project-migration.md`迁移台账 |
 | 长任务/独立任务主动开子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
-| Git/回滚/包 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
-| 后端/接口/库 | `references/routing.md` |
+| Git/回滚 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
+| 后端/接口 | `references/routing.md` |
 
 读：`node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`（默认精简摘要/`--full`）；无Node读文件。
 
 ## 保护
 
 - 八荣八耻、第一性原理、最小改动；原稿不改，例外见 `references/source-policy.md`
-- 高风险：不清库、不重建现有数据库；启动/测试先查隐式迁移。恢复代码不授权回滚数据，见 `database-upgrade-safety.md`
+- 高风险：不清库、不重建现有数据库；启动/测试先查隐式迁移。恢复代码不回滚数据，见 `database-upgrade-safety.md`
 - 可恢复；明确放弃且不要备份时按用户授权
 - 旧接口、数据、配置、客户端先兼容，验证后淘汰；不顺手重构/格式化/切栈。代码组织见原文300/400/600，函数 80行，性能见 `performance-baseline.md`
 - 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui；从零新设计才用 shadcn/ui + Tailwind CSS、Morphicons；源码原貌优先，UI一级验收

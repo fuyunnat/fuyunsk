@@ -46,25 +46,31 @@ function detectTargets(home) {
     {
       client: 'antigravity',
       skillDir: path.join(home, '.gemini', 'config', 'skills', 'production-engineering'),
-      ruleFile: path.join(home, '.gemini', 'GEMINI.md'),
+      ruleFiles: [path.join(home, '.gemini', 'GEMINI.md')],
       plainSkillName: true,
     },
     {
       client: 'codex',
       skillDir: path.join(home, '.codex', 'skills', 'production-engineering'),
-      ruleFile: path.join(home, '.codex', 'AGENTS.md'),
+      ruleFiles: [
+        path.join(home, '.codex', 'AGENTS.md'),
+        path.join(home, '.codex', 'AGENTS.override.md'),
+      ],
       plainSkillName: false,
     },
     {
       client: 'agents',
       skillDir: path.join(home, '.agents', 'skills', 'production-engineering'),
-      ruleFile: path.join(home, '.codex', 'AGENTS.md'),
+      ruleFiles: [
+        path.join(home, '.codex', 'AGENTS.md'),
+        path.join(home, '.codex', 'AGENTS.override.md'),
+      ],
       plainSkillName: false,
     },
     {
       client: 'cursor',
       skillDir: path.join(home, '.cursor', 'skills', 'production-engineering'),
-      ruleFile: path.join(home, '.cursor', 'rules', 'production-engineering.mdc'),
+      ruleFiles: [path.join(home, '.cursor', 'rules', 'production-engineering.mdc')],
       plainSkillName: false,
     },
   ].filter(item => fs.existsSync(item.skillDir));
@@ -119,7 +125,7 @@ function applyBundle({ home, sourceSkillDir, templateBlock, label }) {
   if (!targets.length) {
     throw new Error(`在 ${home} 下未发现已安装的 production-engineering 技能目录`);
   }
-  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
+  const stamp = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:T]/g, '');
   const backupRoot = path.join(home, '.gemini', 'backups', `switch-${label}-${stamp}`);
   fs.mkdirSync(backupRoot, { recursive: true });
   const updatedRules = new Set();
@@ -132,14 +138,21 @@ function applyBundle({ home, sourceSkillDir, templateBlock, label }) {
     fs.rmSync(target.skillDir, { recursive: true, force: true });
     fs.cpSync(sourceSkillDir, target.skillDir, { recursive: true });
 
-    if (fs.existsSync(target.ruleFile) && !updatedRules.has(target.ruleFile)) {
-      const oldRule = fs.readFileSync(target.ruleFile, 'utf8');
-      fs.writeFileSync(path.join(clientBackup, path.basename(target.ruleFile)), oldRule);
-      const merged = mergeShortBlock(oldRule, templateBlock, target.plainSkillName);
-      fs.writeFileSync(target.ruleFile, merged);
-      updatedRules.add(target.ruleFile);
+    const touchedRules = [];
+    for (const ruleFile of target.ruleFiles) {
+      if (!fs.existsSync(ruleFile)) continue;
+      // AGENTS.override.md 仅在已存在且非空时同步，避免空文件被意外激活覆盖主规则。
+      if (ruleFile.endsWith('AGENTS.override.md') && fs.statSync(ruleFile).size === 0) continue;
+      if (!updatedRules.has(ruleFile)) {
+        const oldRule = fs.readFileSync(ruleFile, 'utf8');
+        fs.writeFileSync(path.join(clientBackup, path.basename(ruleFile)), oldRule);
+        const merged = mergeShortBlock(oldRule, templateBlock, target.plainSkillName);
+        fs.writeFileSync(ruleFile, merged);
+        updatedRules.add(ruleFile);
+      }
+      touchedRules.push(ruleFile);
     }
-    applied.push({ client: target.client, skillDir: target.skillDir, ruleFile: fs.existsSync(target.ruleFile) ? target.ruleFile : null });
+    applied.push({ client: target.client, skillDir: target.skillDir, ruleFiles: touchedRules });
   }
   return { label, backupRoot, applied };
 }

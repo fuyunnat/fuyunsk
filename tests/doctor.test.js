@@ -187,3 +187,27 @@ test('非法 CLI 参数失败且不泄露配置正文', t => {
   const inspect = run(config);
   assert.doesNotMatch(JSON.stringify(inspect), /工程技能自动调用/);
 });
+
+test('支持仅安装 Antigravity 或多客户端并存时的独立诊断，不误报跨客户端重复', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-doctor-agy-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const agySkill = path.join(home, '.gemini', 'config', 'skills', 'production-engineering');
+  const agyRule = path.join(home, '.gemini', 'GEMINI.md');
+  fs.mkdirSync(path.dirname(agySkill), { recursive: true });
+  fs.cpSync(skillRoot, agySkill, { recursive: true });
+  fs.writeFileSync(agyRule, short.replaceAll('`$production-engineering`', '`production-engineering`'));
+  const agyOnly = run({ home, codexHome: path.join(home, '.codex') });
+  assert.equal(agyOnly.overall, 'ok');
+  assert.equal(status(agyOnly, 'duplicates'), 'ok');
+  assert.equal(status(agyOnly, 'personal-rule'), 'ok');
+
+  // 同时安装 Codex 与 Antigravity 属于多客户端正常并存，不应误报 duplicates warning。
+  const codexDir = path.join(home, '.codex');
+  const codexSkill = path.join(codexDir, 'skills', 'production-engineering');
+  fs.mkdirSync(path.dirname(codexSkill), { recursive: true });
+  fs.cpSync(skillRoot, codexSkill, { recursive: true });
+  fs.writeFileSync(path.join(codexDir, 'AGENTS.md'), short);
+  const both = run({ home, codexHome: codexDir });
+  assert.equal(both.overall, 'ok');
+  assert.equal(status(both, 'duplicates'), 'ok');
+});

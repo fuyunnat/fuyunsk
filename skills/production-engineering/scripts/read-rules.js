@@ -109,8 +109,42 @@ function readBatch(opts, dir = base) {
 
 const metaProcessDocs = new Set([
   'source-policy.md', 'task-lanes.md', 'preflight-decision.md', 'task-card.md',
-  'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md',
+  'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'mc-ui-scaffold.md',
 ]);
+
+function smartShorten(line, maxChars = 56) {
+  // 只在反引号外部按句号/分号取完整首分句，并在安全标点处截断，自动闭合反引号与加粗标记。
+  let inCode = false;
+  let firstBreak = -1;
+  let safeCut = -1;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '`') inCode = !inCode;
+    if (!inCode) {
+      if ((ch === '。' || ch === '；') && i >= 12) { firstBreak = i; break; }
+      if (i <= maxChars && '，、）)：: '.includes(ch)) safeCut = i;
+    }
+  }
+  let res = firstBreak > 0 ? line.slice(0, firstBreak) : line;
+  if (res.length > maxChars) {
+    if (safeCut >= 18) {
+      res = `${res.slice(0, safeCut).replace(/[，、：:\s]+$/, '')}…`;
+    } else {
+      // 若包含长代码片段导致无标点可切，则在闭合反引号之后再截断，绝不切碎文件名或公式。
+      let cut = maxChars;
+      let codeOpen = false;
+      for (let i = 0; i < res.length; i++) {
+        if (res[i] === '`') codeOpen = !codeOpen;
+        if (i >= maxChars && !codeOpen) { cut = i; break; }
+      }
+      res = cut < res.length ? `${res.slice(0, cut)}…` : res;
+    }
+  }
+  if ((res.split('`').length - 1) % 2 === 1) res += '`';
+  const boldCount = (res.match(/\*\*/g) || []).length;
+  if (boldCount % 2 === 1) res += '**';
+  return res;
+}
 
 function summarizeDoc(text, isMeta = false) {
   const out = [];
@@ -121,13 +155,18 @@ function summarizeDoc(text, isMeta = false) {
     if (inFence || !line || line.startsWith('| ---') || line.startsWith('> ')) continue;
     if (isMeta) {
       if (/^#{1,2}\s+/.test(line) || /^[-*]\s+\*\*/.test(line) || /^\d+\.\s+\*\*/.test(line)) {
-        out.push(line.length > 120 ? `${line.slice(0, 119)}…` : line);
+        out.push(smartShorten(line, 64));
         if (out.length >= 12) break;
       }
-    } else if (/^#{1,3}\s+/.test(line) || /^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line) || /^(?:适用|目标|默认|必须|禁止|先|用户)/.test(line)) {
-      // 业务与质量专项逐条保留全部标题与列表要求（单条超长解释收敛首句，细则看原文件或 --full），不漏掉任何一条定制规矩。
-      const firstClause = line.split(/[；。]/)[0];
-      out.push(firstClause.length > 34 ? `${firstClause.slice(0, 33)}…` : firstClause);
+    } else if (
+      /^#{1,3}\s+/.test(line)
+      || /[:：]$/.test(line)
+      || /^[-*]\s+/.test(line)
+      || /^\d+\.\s+/.test(line)
+      || /^(?:适用|目标|默认|必须|禁止|先|用户)/.test(line)
+    ) {
+      // 保留全部标题、冒号前置引导句（如“以下注释禁止滥用：”）和列表要求，杜绝正反语义颠倒与语法截断。
+      out.push(/^#{1,3}\s+/.test(line) || /[:：]$/.test(line) ? line : smartShorten(line, 38));
     }
   }
   return out.join('\n');

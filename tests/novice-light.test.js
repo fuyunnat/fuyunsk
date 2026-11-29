@@ -50,8 +50,12 @@ test('批量读取默认输出防截断精简摘要且保留用户全部专项�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `默认摘要应低于单次工具截断上限 45KB，实际 ${Buffer.byteLength(compact.stdout)}`);
   assert.match(compact.stdout, /精简批量摘要/);
-  for (const key of ['shadcn/ui', 'mc-ui', 'Morphicons', '文字只在需要的地方出现', 'log/']) {
-    assert.ok(compact.stdout.includes(key), `精简摘要不得漏掉用户定制要求：${key}`);
+  for (const key of ['shadcn/ui', 'mc-ui', 'Morphicons', '文字只在需要的地方出现', 'log/', '以下注释禁止滥用：']) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得漏掉关键要求或否定引导句：${key}`);
+  }
+  for (const line of compact.stdout.split('\n')) {
+    assert.equal((line.split('`').length - 1) % 2, 0, `精简摘要存在未闭合反引号：${line}`);
+    assert.equal(((line.match(/\*\*/g) || []).length) % 2, 0, `精简摘要存在未闭合加粗：${line}`);
   }
   const full = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口', '--full'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
   assert.equal(full.status, 0, full.stderr);
