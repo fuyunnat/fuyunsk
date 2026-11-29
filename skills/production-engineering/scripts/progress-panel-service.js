@@ -33,7 +33,7 @@ function childArgs(mode, projects, port, token) {
 }
 function matches(health, projects) { return health.healthy && projects.every(p => health.data.projectIds.includes(p.id)); }
 async function waitReady(dir, port, projects, token, observing = false) {
-  const until = Date.now() + 5000;
+  const until = Date.now() + 8000;
   while (Date.now() < until) {
     const health = await probe(port), lock = readLock(dir, port);
     if (matches(health, projects) && lock && ['running', 'observing'].includes(lock.state) && alive(lock.pid) && (!token || observing || health.data.instanceId === token)) return health; if (!lock || (!lock.pending && !alive(lock.pid))) break;
@@ -123,7 +123,7 @@ function supervise(options, token) {
       if (closed) return; closed = true; child = null; if (stopping) return;
       const now = Date.now(); while (failures.length && failures[0] < now - 60000) failures.shift();
       failures.push(now); if (failures.length >= 5) { update('failed'); return stop(); }
-      update('restarting'); restarting = setTimeout(launch, Math.min(250 * 2 ** (failures.length - 1), 4000));
+      update('restarting'); restarting = setTimeout(launch, Math.min(180 * 2 ** (failures.length - 1), 1600));
     }
     child.on('error', lost); child.on('close', lost); update('running');
   }

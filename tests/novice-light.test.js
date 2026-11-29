@@ -33,14 +33,30 @@ test('当前政策把旧的每次小改建清单说法收口到任务卡', () =>
   assert.match(policy, /历史授权用于追溯，不覆盖当前入口/);
 });
 
-test('进度面板只在复杂任务自动打开，闲聊和快速小改不拉起', () => {
+test('进度面板默认按需打开，日常与普通复杂任务不自动弹窗打扰', () => {
   const panel = read('references/workflow-progress-panel.md');
   assert.match(panel, /运行一次 `--ensure`/);
   assert.match(panel, /用系统浏览器打开一次/);
-  assert.match(panel, /复杂或需要续作/);
+  assert.match(panel, /默认按需启动/);
   assert.match(panel, /快速小改、安装或升级技能/);
-  assert.match(globalAgents, /复杂或需要续作的工程任务才自动启动进度面板/);
+  assert.match(globalAgents, /进度面板按需启动，要看才开/);
   assert.doesNotMatch(globalAgents, /进度面板自动打开；/);
+});
+
+test('批量读取默认输出防截断精简摘要且保留用户全部专项条款，--full 保留完整原文', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `默认摘要应低于单次工具截断上限 45KB，实际 ${Buffer.byteLength(compact.stdout)}`);
+  assert.match(compact.stdout, /精简批量摘要/);
+  for (const key of ['shadcn/ui', 'mc-ui', 'Morphicons', '文字只在需要的地方出现', 'log/']) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得漏掉用户定制要求：${key}`);
+  }
+  const full = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口', '--full'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(full.status, 0, full.stderr);
+  assert.ok(Buffer.byteLength(full.stdout) > 150000);
+  assert.match(full.stdout, /【批量读取：实现/);
 });
 
 test('汇报用人话，授权变更有记录且安全规则不变', () => {

@@ -36,7 +36,7 @@ test('快速入口对普通打包分流，但保留远端与复杂任务升级',
   const quick = read('references/quick-core.md');
   assert.ok(quick.includes('release-packaging.md'));
   assert.ok(!quick.includes('配置部署、打包发布产物、第三方写入'));
-  for (const s of ['两步实现/测试', '缺真实测试条件', '远端', '密钥', '完整流程']) assert.ok(quick.includes(s), s);
+  for (const s of ['跨模块大改', '缺真实测试条件', '远端', '密钥', '完整流程']) assert.ok(quick.includes(s), s);
 });
 
 test('打包领域与配置部署会加载 release-packaging，普通小改不预载', () => {

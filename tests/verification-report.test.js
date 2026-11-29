@@ -65,7 +65,7 @@ test('入口统一工作流程触发条件，并把已有前端视觉优先级�
   const taskCard = read('references/task-card.md');
   const quick = read('references/quick-core.md');
   for (const body of [entry, global, personal, taskCard, quick]) {
-    assert.match(body, /跨.{0,4}文件/);
+    assert.match(body, /跨模块大改/);
     assert.match(body, /真实测试条件/);
     assert.match(body, /交接/);
     assert.match(body, /已有清单/);

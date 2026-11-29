@@ -55,6 +55,7 @@ function parse(args) {
     const a = args[i];
     if (a === '--help' || a === '-h') { opts.help = true; continue; }
     if (a === '--json') { opts.json = true; continue; }
+    if (a === '--full') { opts.full = true; continue; }
     if (a === '--list') { opts.list = true; continue; }
     if (!['--topic', '--id', '--source', '--stage', '--reference'].includes(a)) {
       throw new Error(`未知参数：${a}`);
@@ -106,12 +107,38 @@ function readBatch(opts, dir = base) {
   return { stage: plan.stage, topics: plan.topics, rules, references };
 }
 
+const metaProcessDocs = new Set([
+  'source-policy.md', 'task-lanes.md', 'preflight-decision.md', 'task-card.md',
+  'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md',
+]);
+
+function summarizeDoc(text, isMeta = false) {
+  const out = [];
+  let inFence = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^(`{3,}|~{3,})/.test(line)) { inFence = !inFence; continue; }
+    if (inFence || !line || line.startsWith('| ---') || line.startsWith('> ')) continue;
+    if (isMeta) {
+      if (/^#{1,2}\s+/.test(line) || /^[-*]\s+\*\*/.test(line) || /^\d+\.\s+\*\*/.test(line)) {
+        out.push(line.length > 120 ? `${line.slice(0, 119)}…` : line);
+        if (out.length >= 12) break;
+      }
+    } else if (/^#{1,3}\s+/.test(line) || /^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line) || /^(?:适用|目标|默认|必须|禁止|先|用户)/.test(line)) {
+      // 业务与质量专项逐条保留全部标题与列表要求（单条超长解释收敛首句，细则看原文件或 --full），不漏掉任何一条定制规矩。
+      const firstClause = line.split(/[；。]/)[0];
+      out.push(firstClause.length > 34 ? `${firstClause.slice(0, 33)}…` : firstClause);
+    }
+  }
+  return out.join('\n');
+}
+
 function main(args) {
   const opts = parse(args);
   if (opts.help) {
-    console.log(`用法：read-rules.js --topic 前端,接口 | --id 04-04 [--source 原文|补充稿] [--json]
-批量：read-rules.js --stage 实现 --topic 前端,接口 [--reference design-testing.md] [--json]
-阶段：${stages.join('、')}。--list 只列主题；所有方式均不执行工程操作。
+    console.log(`用法：read-rules.js --topic 前端,接口 | --id 04-04 [--source 原文|补充稿] [--json] [--full]
+批量：read-rules.js --stage 实现 --topic 前端,接口 [--reference design-testing.md] [--full] [--json]
+阶段：${stages.join('、')}。默认批量输出精简摘要以防上下文截断，需完整原文加 --full；--list 只列主题；所有方式均不执行工程操作。
 选择阶段前须判断只读、风险与授权；阶段只是读取清单，不能代替这些判断。
 QA：--stage 验证 --topic QA。快速小改沿 quick-core.md 原地验收，不为收尾切换完整验证阶段。
 记录收尾：仅更新已确认事实的现有进度、交接或测试回执；先确认相关实现未变且原证据有效。
@@ -127,6 +154,19 @@ QA：--stage 验证 --topic QA。快速小改沿 quick-core.md 原地验收，�
   if (opts.json) { process.stdout.write(`${JSON.stringify(out)}\n`); return; }
   const rules = Array.isArray(out) ? out : out.rules;
   const amendments = new Map(rules.flatMap(e => (e.amendments || []).map(a => [a.file, a])));
+  if (!Array.isArray(out) && !opts.full) {
+    const compact = [`【精简批量摘要：${out.stage}｜保留全部业务专项条款，折叠原稿切片与示例代码块，全文加 --full】`];
+    for (const e of amendments.values()) {
+      compact.push(`\n【生效选型覆盖 references/${e.file}】\n${summarizeDoc(e.text, false)}`);
+    }
+    compact.push(`\n【命中原文条款（共 ${rules.length} 段，按需用 --id <编号> 深读）】`);
+    for (const e of rules) compact.push(`- ${e.id} ${e.title}（references/${e.file}）`);
+    for (const e of out.references) {
+      compact.push(`\n【专项要点 references/${e.file}】\n${summarizeDoc(e.text, metaProcessDocs.has(e.file))}`);
+    }
+    process.stdout.write(`${compact.join('\n')}\n`);
+    return;
+  }
   const parts = rules.map(e => `\n【${e.source} ${e.id}｜${e.sourceFile}:${e.startLine}–${e.endLine}】\n${e.text}\n`);
   parts.unshift(...[...amendments.values()].map(e =>
     `【当前生效的定向修改 ${e.file}：下方原文旧选型仅供追溯】\n${e.text}\n`));

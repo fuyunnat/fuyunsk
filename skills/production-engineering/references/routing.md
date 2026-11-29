@@ -7,7 +7,7 @@ node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口
 node <技能目录>/scripts/read-rules.js --id 04-04
 ```
 
-无Node.js读文件，不装依赖。旧主题/编号不变；第九章带 `frontend-stack.md`。规则已完整读到当前上下文且未变就复用；缺失、截断、版本/边界变化才补读相关部分。独立只读同批做并逐项看结果，依赖链和共享写入顺序做；源码/Git/运行事实核实。例外见 `source-policy.md`；读取器不扫项目、不写、不恢复任务。
+默认批量输出精简摘要，全文加 `--full`；无Node.js读文件，不装依赖。旧主题/编号不变；第九章带 `frontend-stack.md`。已读且未变规则复用；缺失或边界变化才补读。独立只读同批做，依赖链和共享写入顺序做；源码/Git/运行事实核实。例外见 `source-policy.md`；读取器不扫项目、不写、不恢复任务。
 
 ## 领域路由
 
@@ -20,7 +20,7 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 | 二开/派生项目同步上游、官方修复或新功能 | 六/七/二十；`upstream-sync.md` |
 | SEO、收录 | 前端/性能/配置/内容及二十；`seo-engineering.md` |
 | 前端模板并行二开 | 六/七/九/二十；`parallel-template-development.md` |
-| 进度面板 | `workflow-progress-panel.md`，复杂或需要续作的工程任务才自动确保运行并打开一次 |
+| 进度面板 | `workflow-progress-panel.md`，按需启动，用户要看进度面板时才打开 |
 | 快速小改 | 只读 `quick-core.md` |
 | QA/测试与收尾 | `verification-report.md`；复杂或高风险读 `qa-acceptance.md` |
 | 先列清单、字段盘点/目标提示词 | 二/六/二十；`planning-persistence.md` |

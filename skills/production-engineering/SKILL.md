@@ -9,14 +9,14 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 
 **目标提示词优先**：独立口令或明确要生成“目标提示词”时，按已有上下文给可复制、独立可用提示词，含必做、验收及完成即停；缺资料用【待补】模板，不追问；输出后停，不启动目标、不执行代码/改文件/建清单/开面板/调用目标工具。按需读 `references/planning-persistence.md`。
 
-**先分轻重**：只问不改直接答，不读规则、不建文件。快速小改只读 `references/quick-core.md`，不跑批量读取、不建清单；补记录用 `记录收尾`。
+**先分轻重**：只问不改直接答，不读规则、不建文件。快速小改只读 `references/quick-core.md`，1–5文件不跑批量读取、不建清单；报错读 `bugfix-fast-loop.md`；补记录用 `记录收尾`。
 
 ## 实施流程（记录收尾、目标提示词除外）
 
-0. **先评估**：读 `task-card.md`、`preflight-decision.md`，明确目标/方案/风险/验收。
+0. **先评估**：读 `task-card.md`、`preflight-decision.md`；大改记 `HEAD` 还原点。
 1. **目标**：先读用户源码，列目录不算已读；明确改变、保留和依据。源码可查不反问；结果歧义暂停，用人话给 2–3 个选项和推荐，见 `novice-clarification.md`。
 2. **边界**：所有写入遵守 `references/project-write-boundary.md`。核实当前聊天关联 `PROJECT_ROOT`，非 Codex/技能目录；保护用户改动和原业务逻辑、API、数据、配置、权限、副作用、流程；重构/优化/UI/换栈不擅改结果。
-3. **工作**：清单门禁见 `workflow-checklist.md`。跨文件/多步/缺真实测试条件/需交接/已有清单/要进度/复杂/需续作/优化时，先读/建/更新 `PROJECT_ROOT/工作流程.md`，首项标“进行中”；单步小改用任务卡；续作先读，补充按本批范围处理。
+3. **工作**：清单门禁见 `workflow-checklist.md`。跨模块大改/多阶段续作/高风险/缺真实测试条件需交接/已有清单/要进度时，先读/建/更新 `PROJECT_ROOT/工作流程.md`，首项标“进行中”；小改用任务卡；续作先读，补充按本批范围处理。
 4. **验证**：Bug 先复现、看懂再改、亲自验证。按 `bounded-completion.md` 定范围/检查点，两次最小修复失败再深入诊断；按影响回归与真实验收，复用有效证据，缺条件单列。
 5. **收尾**：先核对清单收尾，验收交付完即停。用人话说改好了什么、用户现在能做什么；按 `verification-report.md` 报做了啥、没做完啥、怎么测的、没测啥、缺啥；无证据不说通过。
 
@@ -26,19 +26,19 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | --- | --- |
 | 只读 | `rules/00-00.md`、`01-00.md`、`02-01.md` |
 | Bug | `bugfix-fast-loop.md`、`observability-debugging.md`、`delivery-feedback.md`；升级读 `diagnosis-feedback-loop.md` |
-| QA/测试/收尾 | `verification-report.md`；复杂或高风险读 `qa-acceptance.md` |
+| QA/收尾 | `verification-report.md`；复杂/高风险读 `qa-acceptance.md` |
 | 规划/二开/配置/代码 | `planning-persistence.md`、`parallel-template-development.md`、`configuration-localization.md`、`code-craft.md` |
 | 前端/后台 | 第九章、`frontend-stack.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`；无前端用 `mc-ui-scaffold.md` |
 | UI视觉/太大占屏/跑版 | `frontend-design-intelligence.md`、`ui-visual-verification.md` |
-| 进度面板 | `workflow-progress-panel.md`，复杂或需续作才开 |
+| 进度面板 | `workflow-progress-panel.md`，按需启动 |
 | 二开上游同步 | `upstream-sync.md` |
 | SEO/收录 | `seo-engineering.md` |
-| 整项目迁移 | `project-migration.md`；迁移台账逐项验收 |
+| 整项目迁移 | `project-migration.md`；迁移台账验收 |
 | 长任务/独立任务主动开子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
-| Git/回滚/发布包 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
-| 后端/接口/数据库 | `references/routing.md` |
+| Git/回滚/包 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
+| 后端/接口/库 | `references/routing.md` |
 
-读：`node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`；输出截断必须续读；无 Node.js 读文件。
+读：`node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`（默认精简摘要/`--full`）；无Node读文件。
 
 ## 保护
 

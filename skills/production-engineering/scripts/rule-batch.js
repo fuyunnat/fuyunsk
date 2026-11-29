@@ -80,7 +80,7 @@ function planBatch(stage, topics = [], references = []) {
     stage,
     topics: new Set(chosen.topics),
     ids: new Set(),
-    references: new Set(stage === '记录收尾' ? chosen.references : ['source-policy.md', 'novice-clarification.md', ...chosen.references, ...(stage === '只读' ? [] : ['task-card.md', 'verification-report.md', 'behavior-preservation.md', 'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', ...(stage === '小改' ? [] : ['workflow-progress-panel.md'])])]),
+    references: new Set(stage === '记录收尾' ? chosen.references : ['source-policy.md', 'novice-clarification.md', ...chosen.references, ...(stage === '只读' ? [] : ['task-card.md', 'verification-report.md', 'behavior-preservation.md', 'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md'])]),
   };
   for (const topic of topics) {
     const domain = Object.hasOwn(domains, topic) ? domains[topic] : { topics: [topic] };
