@@ -47,7 +47,11 @@ function release(dir, port, token) {
   const current = readLock(dir, port); if (!current || current.token !== token) return false;
   const lock = lockDirectory(dir, port); if (safeDirectory(lock).ino !== current.inode) return false;
   const retired = `${lock}.stopping-${token}`; fs.renameSync(lock, retired);
-  for (const name of ['owner.json', `owner-${token}.tmp`]) { try { fs.unlinkSync(path.join(retired, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
+  for (const name of fs.readdirSync(retired)) {
+    if (name === 'owner.json' || name === 'catalog.json' || name.startsWith('owner-') || name.startsWith('catalog-')) {
+      try { fs.unlinkSync(path.join(retired, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
+  }
   try { fs.rmdirSync(retired); } catch (e) { if (e.code !== 'ENOTEMPTY') throw e; }
   return true;
 }
@@ -65,4 +69,37 @@ function clearStale(dir, port, current) {
     if (Date.now() - current.createdAt > 10000 && safeDirectory(lockDirectory(dir, port)).ino === current.inode) fs.rmdirSync(lockDirectory(dir, port));
   } else if (!alive(current.pid)) release(dir, port, current.token);
 }
-module.exports = { runtimeDirectory, readLock, alive, writeOwner, release, acquire, clearStale };
+function catalogFile(dir, port) { return path.join(lockDirectory(dir, port), 'catalog.json'); }
+function catalogItem(item) {
+  return !!item && typeof item.name === 'string' && item.name.length > 0 && item.name.length <= 80 && typeof item.root === 'string' && path.isAbsolute(item.root) && /^[a-f0-9]{16}$/.test(item.id || '') && Number.isInteger(item.device) && Number.isInteger(item.inode);
+}
+function readCatalog(dir, port) {
+  try {
+    const fd = fs.openSync(catalogFile(dir, port), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    try {
+      const stat = fs.fstatSync(fd); if (!stat.isFile() || stat.size > 65536) return [];
+      const data = JSON.parse(fs.readFileSync(fd, 'utf8'));
+      return Array.isArray(data) ? data.filter(catalogItem) : [];
+    } finally { fs.closeSync(fd); }
+  } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+}
+function writeCatalog(dir, port, items) {
+  safeDirectory(lockDirectory(dir, port));
+  const file = path.join(lockDirectory(dir, port), `catalog-${crypto.randomBytes(8).toString('hex')}.tmp`);
+  fs.writeFileSync(file, JSON.stringify(items), { flag: 'wx', mode: 0o600 });
+  fs.renameSync(file, catalogFile(dir, port));
+}
+function mergeCatalog(dir, port, projects) {
+  const current = readCatalog(dir, port);
+  for (const project of projects) {
+    const found = current.find(item => item.root === project.root);
+    if (found) {
+      if (found.device !== project.device || found.inode !== project.inode || found.id !== project.id) throw new Error('项目根身份发生变化，未并入其他项目');
+      found.name = project.name;
+    } else current.push({ name: project.name, root: project.root, device: project.device, inode: project.inode, id: project.id });
+  }
+  if (Buffer.byteLength(JSON.stringify(current)) > 65536) throw new Error('登记的项目过多，未继续追加');
+  writeCatalog(dir, port, current);
+  return current;
+}
+module.exports = { runtimeDirectory, readLock, alive, writeOwner, release, acquire, clearStale, readCatalog, mergeCatalog };

@@ -81,6 +81,21 @@ test('不停止其他项目的守护；运行锁是私有运行记录，不包�
   assert.deepEqual(lock.roots,[fs.realpathSync(a.root)]);
 });
 
+test('后打开的项目并进同一个面板，侧栏能读到两边的清单', async t => {
+  const a=fixture(t),b=fixture(t),c=fixture(t),port=await freePort();
+  a.ports.push(port);
+  fs.writeFileSync(path.join(b.root,'工作流程.md'),'## 任务：B — 另一个\n- [ ] B001【待做】第二项目\n');
+  const first=await ensurePanel({projects:[{name:'甲',root:a.root}],port,explicitPort:true});
+  const second=await ensurePanel({projects:[{name:'乙',root:b.root}],port,explicitPort:true});
+  assert.equal(second.status,'reused'); assert.equal(second.port,first.port);
+  const api=await (await fetch(`http://127.0.0.1:${port}/api/projects`)).json();
+  assert.equal(api.projects.length,2);
+  assert.ok(api.projects.some(p=>p.name==='甲'&&p.tasks.length));
+  assert.equal(api.projects.find(p=>p.name==='乙').tasks[0].title,'另一个');
+  await assert.rejects(stopPanel({projects:[{root:c.root}],port,explicitPort:true}), /其他项目/);
+  assert.equal((await probe(port)).data.projectIds.length,2);
+});
+
 test('守护的有限重试、只读边界、按需入口和安装条件接通', () => {
   for(const file of ['SKILL.md','references/routing.md']) {
     const s=fs.readFileSync(path.join(skill,file),'utf8');assert.match(s,/按需启动/,file);

@@ -3,7 +3,7 @@
 const http = require('node:http');
 const { spawn } = require('node:child_process');
 const { registerProjects, createPanelServer, parseArgs } = require('./progress-panel');
-const { runtimeDirectory, readLock, alive, writeOwner, release, acquire, clearStale } = require('./panel-runtime');
+const { runtimeDirectory, readLock, alive, writeOwner, release, acquire, clearStale, readCatalog, mergeCatalog } = require('./panel-runtime');
 const application = 'production-engineering-progress-panel';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sameRoots = (a, b) => a.length === b.length && a.every(root => b.includes(root));
@@ -31,7 +31,34 @@ function childArgs(mode, projects, port, token) {
   for (const p of projects) args.push('--project', p.root, '--label', p.name);
   return args;
 }
-function matches(health, projects) { return health.healthy && projects.every(p => health.data.projectIds.includes(p.id)); }
+function covers(health, projects) { return health.healthy && projects.every(p => health.data.projectIds.includes(p.id)); }
+function catalogProjects(dir, port) {
+  return readCatalog(dir, port).map(item => Object.freeze({ device: item.device, inode: item.inode, id: item.id, name: item.name, root: item.root }));
+}
+function expandLock(dir, port, token, projects) {
+  const lock = readLock(dir, port);
+  if (!lock || lock.pending || lock.token !== token) return;
+  const roots = [...lock.roots];
+  const identities = Array.isArray(lock.identities) ? lock.identities.map(item => ({ ...item })) : [];
+  for (const project of projects) {
+    if (!roots.includes(project.root)) roots.push(project.root);
+    const identity = identities.find(item => item.root === project.root);
+    if (!identity) identities.push({ root: project.root, device: project.device, inode: project.inode });
+    else if (identity.device !== project.device || identity.inode !== project.inode) throw new Error('项目根身份发生变化，未并入其他项目');
+  }
+  const { inode, pending, ...rest } = lock;
+  writeOwner(dir, port, { ...rest, roots, identities });
+}
+async function waitForIds(port, projects) {
+  const until = Date.now() + 8000;
+  while (Date.now() < until) {
+    const health = await probe(port);
+    if (covers(health, projects)) return health;
+    await delay(80);
+  }
+  throw new Error('面板正在恢复或启动失败，尚未确认在线；未重复启动，请查看运行状态');
+}
+function matches(health, projects) { return covers(health, projects); }
 async function waitReady(dir, port, projects, token, observing = false) {
   const until = Date.now() + 8000;
   while (Date.now() < until) {
@@ -44,6 +71,13 @@ async function waitReady(dir, port, projects, token, observing = false) {
 async function ensureAt(projects, port, dir, attempts = 0, foreground = false) {
   if (attempts > 5) throw new Error('启动竞争尚未结束，未无限重试，请稍后检查');
   const health = await probe(port), current = readLock(dir, port);
+  const ours = current && !current.pending && alive(current.pid) && health.healthy && health.data.instanceId === current.token && current.state !== 'observing';
+  if (ours) {
+    mergeCatalog(dir, port, projects);
+    expandLock(dir, port, current.token, projects);
+    await waitForIds(port, projects);
+    return { status: 'reused', port, url: `http://127.0.0.1:${port}`, supervised: true };
+  }
   if (matches(health, projects) && current && !current.pending && alive(current.pid) && sameRoots(current.roots, projects.map(p => p.root)) && (current.token === health.data.instanceId || current.state === 'observing')) return { status: 'reused', port, url: `http://127.0.0.1:${port}`, supervised: true };
   if (current && (current.pending || alive(current.pid))) {
     if (!current.pending && !sameRoots(current.roots, projects.map(p => p.root))) return null;
@@ -54,6 +88,8 @@ async function ensureAt(projects, port, dir, attempts = 0, foreground = false) {
   clearStale(dir, port, current);
   const lock = acquire(dir, port, projects.map(p => p.root), projects.map(p => ({ root: p.root, device: p.device, inode: p.inode })));
   if (!lock) { await delay(80); return ensureAt(projects, port, dir, attempts + 1, foreground); }
+  try { mergeCatalog(dir, port, projects); }
+  catch (error) { try { release(dir, port, lock.token); } catch {} throw error; }
   const args = childArgs('--supervise', projects, port, lock.token);
   const observing = matches(health, projects); if (observing) args.push('--observe');
   const child = spawn(process.execPath, args, { detached: !foreground, stdio: 'ignore', windowsHide: true });
@@ -75,7 +111,8 @@ async function stopPanel(options) {
   const first = options.port || 4318, last = options.explicitPort ? first : Math.min(first + 19, 65535);
   for (let port = first; port <= last; port++) {
     const lock = readLock(dir, port); if (!lock || lock.pending) continue;
-    if (!sameRoots(lock.roots, projects.map(p => p.root))) { if (options.explicitPort) throw new Error('面板属于其他项目，拒绝停止'); continue; }
+    const requested = projects.map(p => p.root);
+    if (!requested.every(root => lock.roots.includes(root))) { if (options.explicitPort) throw new Error('面板属于其他项目，拒绝停止'); continue; }
     release(dir, port, lock.token);
     const until = Date.now() + 5000;
     while (Date.now() < until) { const p = await probe(port); if (!p.healthy || p.data.instanceId !== lock.token) return { stopped: true, port, panelStillRunning: p.healthy && p.data.instanceId !== lock.token }; await delay(80); }
@@ -85,13 +122,13 @@ async function stopPanel(options) {
 }
 
 function validateIdentities(projects, record) {
-  if (!record || !Array.isArray(record.identities) || projects.length !== record.identities.length || projects.some(p => !record.identities.some(i => i.root === p.root && i.device === p.device && i.inode === p.inode))) throw new Error('项目根身份发生变化，未跨项目重新启动');
+  if (!record || !Array.isArray(record.identities) || projects.some(p => !record.identities.some(i => i.root === p.root && i.device === p.device && i.inode === p.inode))) throw new Error('项目根身份发生变化，未跨项目重新启动');
 }
 function serve(options, token) {
-  const projects = registerProjects(options.projects), record = readLock(runtimeDirectory(), options.port);
+  const dir = runtimeDirectory(), projects = registerProjects(options.projects), record = readLock(dir, options.port);
   if (!record || record.token !== token) throw new Error('面板运行锁已撤销');
   validateIdentities(projects, record);
-  const server = createPanelServer(projects, { instanceId: token });
+  const server = createPanelServer(projects, { instanceId: token, reload: () => catalogProjects(dir, options.port) });
   server.on('error', () => { process.exitCode = 1; });
   server.listen(options.port, '127.0.0.1');
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.closeAllConnections(); server.close(); });
@@ -105,7 +142,11 @@ function supervise(options, token) {
   writeOwner(dir, options.port, record);
   let child, timer, restarting, stopping = false, checking = false, failedProbes = 0, observing = !!options.observe;
   const failures = [];
-  const update = state => { const lock = readLock(dir, options.port); if (lock && lock.token === token) writeOwner(dir, options.port, { ...record, state, restarts: failures.length }); };
+  const update = state => {
+    const lock = readLock(dir, options.port); if (!lock || lock.token !== token) return;
+    const { inode, pending, ...rest } = lock;
+    writeOwner(dir, options.port, { ...rest, pid: process.pid, state, restarts: failures.length });
+  };
   function stop() {
     if (stopping) return; stopping = true; clearInterval(timer); clearTimeout(restarting);
     if (child) {

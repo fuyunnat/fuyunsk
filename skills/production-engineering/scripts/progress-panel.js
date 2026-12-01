@@ -51,6 +51,18 @@ function readProject(project) {
 }
 
 function createPanelServer(projects, options = {}) {
+  let current = projects, seen = '';
+  function active() {
+    if (typeof options.reload !== 'function') return current;
+    try {
+      const next = options.reload();
+      if (Array.isArray(next) && next.length) {
+        const stamp = JSON.stringify(next.map(project => [project.id, project.name, project.root]));
+        if (stamp !== seen) { seen = stamp; current = next; }
+      }
+    } catch { /* 目录暂时读不到时保留上一份项目 */ }
+    return current;
+  }
   return http.createServer(async (request, response) => {
     const port = String(response.socket.localPort);
     const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -62,12 +74,12 @@ function createPanelServer(projects, options = {}) {
     if (request.method !== 'GET') return send(405, '面板只读，不支持写入');
     const url = new URL(request.url, `http://${request.headers.host}`);
     if (url.search) return send(400, '不接受浏览器传入项目路径或参数');
-    if (url.pathname === '/api/health') return send(200, JSON.stringify({ application: 'production-engineering-progress-panel', protocol: 1, features: ['insights', 'evidence'], instanceId: options.instanceId || null, pid: process.pid, projectIds: projects.map(p => p.id) }), 'application/json');
-    if (url.pathname === '/api/projects') return send(200, JSON.stringify({ observedAt: new Date().toISOString(), projects: projects.map(readProject) }), 'application/json');
+    if (url.pathname === '/api/health') return send(200, JSON.stringify({ application: 'production-engineering-progress-panel', protocol: 1, features: ['insights', 'evidence'], instanceId: options.instanceId || null, pid: process.pid, projectIds: active().map(p => p.id) }), 'application/json');
+    if (url.pathname === '/api/projects') return send(200, JSON.stringify({ observedAt: new Date().toISOString(), projects: active().map(readProject) }), 'application/json');
     const route=url.pathname.match(/^\/api\/(insights|diff|evidence)\/([a-f0-9]{16})\/([^/]+)(?:\/([a-f0-9]{24}))?$/);
     if(route) {
       const [,kind,projectId,taskId,id]=route;
-      const project=projects.find(project=>project.id===projectId);let task;
+      const project=active().find(project=>project.id===projectId);let task;
       try{task=project&&readProject(project).tasks.find(task=>task.id===decodeURIComponent(taskId));}catch{return send(400,'任务编号无法读取');}
       if(!task || (kind==='insights'?!!id:!id))return send(404,'没有登记的项目、任务或文件');
       try {

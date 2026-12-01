@@ -30,6 +30,12 @@ function taskStatus(task) {
   if (c.unknown) return '未知'; if (c.eligible && c.completed === c.eligible) return '已完成';
   return c.eligible ? '待做' : c.deferred ? '本轮不做' : '已取消';
 }
+function folderName(root) { return String(root || '').split(/[/\\]/).filter(Boolean).pop() || ''; }
+function projectTitle(project) {
+  const folder = folderName(project?.root), name = (project?.name || '').trim();
+  if (!name || name === '项目' || name === '当前项目') return folder || '暂无项目';
+  return name;
+}
 function projectSummary(project) {
   if (project.status === 'missing') return '尚未建立清单';
   if (project.status === 'error') return '清单无法读取';
@@ -84,8 +90,10 @@ function renderProjects() {
   $('project-count').textContent = state.projects.length;
   $('projects').replaceChildren(...state.projects.map(project => {
     const button = element('button', 'project-button'); button.type = 'button'; button.setAttribute('aria-current', String(project.id === state.project));
-    const label = element('div', 'project-label'); label.append(element('strong', '', project.name), element('small', '', projectSummary(project)));
-    button.append(element('span', 'project-initial', project.name.slice(0, 1)), label);
+    const title = projectTitle(project), folder = folderName(project.root), where = folder && folder !== title ? `${folder} · ` : '';
+    const label = element('div', 'project-label'); label.append(element('strong', '', title), element('small', '', `${where}${projectSummary(project)}`));
+    button.append(element('span', 'project-initial', (title || '项').slice(0, 1)), label);
+    button.title = project.root || ''; button.setAttribute('aria-label', `${title}，${project.root || ''}，${projectSummary(project)}，切换查看`);
     button.addEventListener('click', () => { if (project.id === state.project) return; state.project = project.id; state.task = ''; state.autoTask = ''; state.filter = 'all'; state.taskScope = 'all'; state.followLatest = true; state.query = ''; state.overviewPage = 0; $('task-search').value = ''; $('task-details').open = false; render(); });
     return button;
   }));
@@ -196,7 +204,7 @@ function render() {
   if (!tasks.some(t => t.id === state.autoTask)) state.autoTask = automaticTask(project)?.id || '';
   if (state.followLatest || !tasks.some(t => t.id === state.task)) state.task = state.autoTask;
   const task = tasks.find(t => t.id === state.task), counts = task?.counts || blankCounts;
-  $('project-title').textContent = project?.name || '暂无项目'; $('project-path').textContent = project?.root || '';
+  $('project-title').textContent = project ? projectTitle(project) : '暂无项目'; $('project-path').textContent = project?.root || '';
   $('task-title').textContent = task?.title || '暂无任务记录'; $('conversation').textContent = `${task?.conversation ? `对话：${task.conversation}` : '独立任务记录'} · ${state.followLatest ? '默认选择 · 仅展示清单记录' : '手选任务 · 刷新保留选择'}`;
   $('task-status').textContent = task ? taskStatus(task) : '暂无记录'; $('task-status').className = `status status-${keys[task ? taskStatus(task) : '未知']}`;
   $('updated').textContent = `最后更新：${date(project?.updatedAt)}`; renderTasks(project); renderOverview(project);

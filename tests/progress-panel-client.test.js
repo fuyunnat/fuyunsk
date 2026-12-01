@@ -249,3 +249,15 @@ test('前插和追加的新记录均能自动跟随，手选其他任务后轮�
   p.projects[0].tasks.push(...parseWorkflow('## 任务：TAIL — 再次追加\n- [ ] L001【待做】新任务'));
   p.timers[0]();await settled();assert.equal(get('task-title').textContent,'再次追加');
 });
+
+test('登记名只写项目或当前项目时自动回退显示文件夹名', async () => {
+  const p = page([
+    { id: 'a', name: '项目', root: '/Users/demo/billing-admin', updatedAt: '2026-12-01T00:00:00Z', status: 'ready', tasks: parseWorkflow('## 任务：A — 账单\n- [ ] A001【进行中】核对') },
+    { id: 'b', name: '当前项目', root: '/Users/demo/order-portal', updatedAt: null, status: 'empty', tasks: [], error: '' },
+  ]);
+  await settled();
+  const get = id => p.elements.get(id);
+  assert.equal(get('project-title').textContent, 'billing-admin');
+  get('projects').children[1].trigger('click');
+  assert.equal(get('project-title').textContent, 'order-portal');
+});
