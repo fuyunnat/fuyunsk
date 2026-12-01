@@ -71,3 +71,33 @@ test('汇报用人话，授权变更有记录且安全规则不变', () => {
   assert.match(policy, /安全规则不变/);
   assert.match(read('SKILL.md'), /不清库、不重建现有数据库/);
 });
+
+test('实战对话复盘九项防坑细节全部落盘并纳入批量摘要与来源追溯', () => {
+  const gitRules = read('references/git-team-delivery.md');
+  assert.match(gitRules, /git worktree/);
+  assert.match(gitRules, /无后缀编译二进制/);
+
+  const pkgRules = read('references/release-packaging.md');
+  assert.match(pkgRules, /可用磁盘空间/);
+  assert.match(pkgRules, /前端菜单、后端路由挂载、开放\/机器人 API 开关及全部受影响变体包/);
+  assert.match(pkgRules, /全量安装包.*日常代码轻量更新包/);
+
+  const loopRules = read('references/frontend-delivery-loop.md');
+  assert.match(loopRules, /追问“密码呢”/);
+  assert.match(loopRules, /Go `embed`.*Service Worker/);
+
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /<input type="date">.*window\.prompt/);
+  assert.match(uiRules, /UTF-8 BOM.*多 Sheet/);
+
+  const agentRules = read('references/agentic-execution.md');
+  assert.match(agentRules, /显式继承工程红线/);
+  assert.match(agentRules, /\/teamwork/);
+  assert.match(agentRules, /找不到文件/);
+
+  const reportRules = read('references/verification-report.md');
+  assert.match(reportRules, /严禁手拼会话 ID 或猜测路径/);
+
+  const policy = read('references/source-policy.md');
+  assert.match(policy, /实战对话复盘防坑补强（2026-12-01）/);
+});
