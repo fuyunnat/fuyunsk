@@ -103,3 +103,38 @@ test('实战对话复盘九项防坑细节全部落盘并纳入批量摘要与�
   const policy = read('references/source-policy.md');
   assert.match(policy, /实战对话复盘防坑补强（2026-12-01）/);
 });
+
+test('二轮实战对话复盘五类十二条防坑细则全部落盘且不突破摘要体积预算', () => {
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /弹窗做减法与已入库资源直选.*401/);
+  assert.match(uiRules, /多页签与 `keep-alive` 缓存防重复弹窗/);
+  assert.match(uiRules, /多语言全路由兜底与静态文件英文命名.*car-guide\.html/);
+
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /批量导入防单条瑕疵连坐整批.*同格式纯净导出/);
+  assert.match(craftRules, /主列表删除必配二次确认且清理彻底.*幽灵记录/);
+  assert.match(craftRules, /主账号与客服\/子账号双向核对隔离与联动/);
+  assert.match(craftRules, /小众第三方核心依赖优先收源码防断粮.*vendor\//);
+
+  const perfRules = read('references/performance-baseline.md');
+  assert.match(perfRules, /常驻多在线与长连接系统防单点卡死.*单连接排队写/);
+
+  const qaRules = read('references/qa-acceptance.md');
+  assert.match(qaRules, /全站 HTTP \/ WebSocket 路由鉴权挂载.*初始化安装向导防重入.*子账号越权边界/);
+
+  const loopRules = read('references/frontend-delivery-loop.md');
+  assert.match(loopRules, /默认挂载本机原有的数据库和数据目录启动/);
+  assert.match(loopRules, /#\/` 哈希路由单页.*旧内存包/);
+
+  const pkgRules = read('references/release-packaging.md');
+  assert.match(pkgRules, /双语言或双架构并存过渡期.*主力运行版本/);
+
+  const obsRules = read('references/observability-debugging.md');
+  assert.match(obsRules, /贴日志排障首句先定性.*一键查看命令/);
+
+  const fbRules = read('references/delivery-feedback.md');
+  assert.match(fbRules, /代写转发给朋友\/客户\/合作方的总结先去黑话并对准口吻.*告知原因与注意事项/);
+
+  const policy = read('references/source-policy.md');
+  assert.match(policy, /二轮实战对话复盘补强（2026-12-03）/);
+});
