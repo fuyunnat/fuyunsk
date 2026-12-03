@@ -138,3 +138,24 @@ test('二轮实战对话复盘五类十二条防坑细则全部落盘且不突�
   const policy = read('references/source-policy.md');
   assert.match(policy, /二轮实战对话复盘补强（2026-12-03）/);
 });
+
+test('三轮实战复盘四项新规与全入口（SKILL/quick-core/全局短块/README）同步贯通', () => {
+  assert.match(read('references/performance-baseline.md'), /脱离当前 HTTP 请求上下文.*r\.Context\(\).*其他页面的同类阻塞接口/);
+  assert.match(read('references/delivery-feedback.md'), /严防 `2 \/ 0` 分母错乱.*号码\/单条明细列表/);
+  assert.match(read('references/delivery-feedback.md'), /用户中途喊停要求先讲解参数时立即停手/);
+  assert.match(read('references/frontend-interface-quality.md'), /表格行内操作收敛与弹窗筛选栏防全局样式污染/);
+
+  const entry = read('SKILL.md');
+  assert.ok(Buffer.byteLength(entry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(entry)}`);
+  assert.match(entry, /批处理走后台防刷新断.*导入容错配导出.*删记录二次确认清残影/);
+
+  const core = read('references/quick-core.md');
+  assert.ok(Buffer.byteLength(core) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(core)}`);
+  assert.match(core, /禁原生丑控件\/裸露状态码.*网页文件默认英文名/);
+  assert.match(core, /启动连旧数据并给测试登录方式/);
+  assert.match(core, /耗时批处理走后台防刷新断，导入容错配导出/);
+
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.match(readme, /实战防坑护栏/);
+  assert.match(readme, /并进同一个面板/);
+});

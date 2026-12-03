@@ -108,7 +108,7 @@ function readBatch(opts, dir = base) {
 }
 
 const metaProcessDocs = new Set([
-  'source-policy.md', 'task-lanes.md', 'preflight-decision.md', 'task-card.md',
+  'source-policy.md', 'novice-clarification.md', 'task-lanes.md', 'preflight-decision.md', 'task-card.md',
   'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'mc-ui-scaffold.md',
 ]);
 
