@@ -170,3 +170,10 @@ test('四轮实战复盘五项深夜踩坑细则（解压即用平铺打包/宽�
   assert.match(read('references/quick-core.md'), /任务暂停再继续禁重置累计统计/);
   assert.match(read('references/source-policy.md'), /四轮实战复盘补强（2026-12-03 深夜）/);
 });
+
+test('定时巡检试跑三项细则（表格勾选工具栏防误删/运行期与网页审计日志同步/防收录直写与Nginx安全头继承）落盘', () => {
+  assert.match(read('references/frontend-interface-quality.md'), /保持原工具栏稳定不跳变.*严禁传 `null` 把操作入口误删/);
+  assert.match(read('references/observability-debugging.md'), /运行期关键业务事件不得只闷在内部库里.*操作\/审计日志/);
+  assert.match(read('references/seo-engineering.md'), /禁止被搜索引擎收录.*Strict-Transport-Security/);
+  assert.match(read('references/source-policy.md'), /定时巡检试跑复盘补强（2026-12-04 凌晨）/);
+});
