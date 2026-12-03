@@ -177,3 +177,17 @@ test('定时巡检试跑三项细则（表格勾选工具栏防误删/运行期�
   assert.match(read('references/seo-engineering.md'), /禁止被搜索引擎收录.*Strict-Transport-Security/);
   assert.match(read('references/source-policy.md'), /定时巡检试跑复盘补强（2026-12-04 凌晨）/);
 });
+
+test('五轮实战复盘六项细则（切筛选清隐藏勾选/真排序核验/原始载荷无损导出/探测禁覆写动态模式/宝塔重启等锁与错峰重连）落盘', () => {
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /隐藏勾选项.*`tbody` 渲染的是排序后数组.*剩余冷却时长/);
+
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /全选哨兵值/);
+  assert.match(craftRules, /原始导入载荷无损保留与探测禁覆写用户模式.*Raw Payload.*静态固定值/);
+
+  const perfRules = read('references/performance-baseline.md');
+  assert.match(perfRules, /常驻进程平滑重启等锁与错峰自动重连.*宝塔.*免重启零掉线/);
+
+  assert.match(read('references/source-policy.md'), /五轮实战对话复盘补强（2026-12-04 03:10）/);
+});
