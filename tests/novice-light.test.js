@@ -159,3 +159,14 @@ test('三轮实战复盘四项新规与全入口（SKILL/quick-core/全局短块
   assert.match(readme, /实战防坑护栏/);
   assert.match(readme, /并进同一个面板/);
 });
+
+test('四轮实战复盘五项深夜踩坑细则（解压即用平铺打包/宽屏双栏弹窗/真实枚举核验/吸顶实色防穿透/暂停续跑保统计）全部落盘', () => {
+  assert.match(read('references/release-packaging.md'), /默认平铺打包、解压即用.*tar -tzf.*空顶层文件夹/);
+  assert.match(read('references/frontend-interface-quality.md'), /宽屏双栏紧凑布局（`880px–1040px`）一屏呈现/);
+  assert.match(read('references/frontend-interface-quality.md'), /吸顶表头实色防穿透与表格列间距防撞字.*100% 不透明实色背景/);
+  assert.match(read('references/code-craft.md'), /跨模块关联查询必核写入端真实枚举与主键格式.*"outbound"/);
+  assert.match(read('references/code-craft.md'), /暂停后继续\/重启严禁重置累计统计/);
+  assert.match(read('references/quick-core.md'), /关联查询先核写入端真实枚举值/);
+  assert.match(read('references/quick-core.md'), /任务暂停再继续禁重置累计统计/);
+  assert.match(read('references/source-policy.md'), /四轮实战复盘补强（2026-12-03 深夜）/);
+});
