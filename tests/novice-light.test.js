@@ -298,3 +298,42 @@ test('三合一升级：反盲从直说纠偏、四道性能硬门槛与务实�
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失新门槛：${key}`);
   }
 });
+
+test('七轮实战复盘十项细则（静态全目录清旧打包/轮询禁套遮罩与空值兜底/弹窗清空瘦身与字典全站同步/故障切换同组隔离/错误码分级与均衡调度）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const pkgRules = read('references/release-packaging.md');
+  assert.match(pkgRules, /唯一脚本固化平铺打包、清垃圾与真版本核验/);
+  assert.match(pkgRules, /前端静态产物清旧并同步全部生效目录/);
+
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /区分首次加载与静默刷新，禁轮询套遮罩/);
+  assert.match(uiRules, /弹窗提交清空表单、响应瘦身秒关且派生全参/);
+  assert.match(uiRules, /字典增删全站扫盲同步刷新跨页签缓存/);
+
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /同仓多进程共用默认常量且诊断与业务同参数/);
+  assert.match(craftRules, /故障切换与自动补位严禁越出用户选定范围/);
+  assert.match(craftRules, /外部协议错误码分级处置禁一锅端误杀/);
+
+  const perfRules = read('references/performance-baseline.md');
+  assert.match(perfRules, /多节点调度区分临时冷却与永久隔离并均衡分发/);
+
+  assert.match(read('references/source-policy.md'), /七轮实战对话复盘补强（2026-12-05 凌晨）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '区分首次加载与静默刷新，禁轮询套遮罩',
+    '弹窗提交清空表单、响应瘦身秒关且派生全参',
+    '字典增删全站扫盲同步刷新跨页签缓存',
+    '同仓多进程共用默认常量且诊断与业务同参数',
+    '故障切换与自动补位严禁越出用户选定范围',
+    '外部协议错误码分级处置禁一锅端误杀',
+    '多节点调度区分临时冷却与永久隔离并均衡分发',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失七轮细则：${key}`);
+  }
+});
