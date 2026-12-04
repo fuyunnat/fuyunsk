@@ -86,7 +86,7 @@ test('实战对话复盘九项防坑细节全部落盘并纳入批量摘要与�
 
   const loopRules = read('references/frontend-delivery-loop.md');
   assert.match(loopRules, /追问“密码呢”/);
-  assert.match(loopRules, /Go `embed`.*Service Worker/);
+  assert.match(loopRules, /内嵌前端静态产物.*Service Worker/);
 
   const uiRules = read('references/frontend-interface-quality.md');
   assert.match(uiRules, /<input type="date">.*window\.prompt/);
@@ -108,12 +108,12 @@ test('二轮实战对话复盘五类十二条防坑细则全部落盘且不突�
   const uiRules = read('references/frontend-interface-quality.md');
   assert.match(uiRules, /弹窗做减法与已入库资源直选.*401/);
   assert.match(uiRules, /多页签与 `keep-alive` 缓存防重复弹窗/);
-  assert.match(uiRules, /多语言全路由兜底与静态文件英文命名.*car-guide\.html/);
+  assert.match(uiRules, /多语言全路由兜底与静态文件英文命名.*user-guide\.html/);
 
   const craftRules = read('references/code-craft.md');
   assert.match(craftRules, /批量导入防单条瑕疵连坐整批.*同格式纯净导出/);
   assert.match(craftRules, /主列表删除必配二次确认且清理彻底.*幽灵记录/);
-  assert.match(craftRules, /主账号与客服\/子账号双向核对隔离与联动/);
+  assert.match(craftRules, /多角色与子账号双向核对隔离与联动/);
   assert.match(craftRules, /小众第三方核心依赖优先收源码防断粮.*vendor\//);
 
   const perfRules = read('references/performance-baseline.md');
@@ -140,8 +140,8 @@ test('二轮实战对话复盘五类十二条防坑细则全部落盘且不突�
 });
 
 test('三轮实战复盘四项新规与全入口（SKILL/quick-core/全局短块/README）同步贯通', () => {
-  assert.match(read('references/performance-baseline.md'), /脱离当前 HTTP 请求上下文.*r\.Context\(\).*其他页面的同类阻塞接口/);
-  assert.match(read('references/delivery-feedback.md'), /严防 `2 \/ 0` 分母错乱.*号码\/单条明细列表/);
+  assert.match(read('references/performance-baseline.md'), /脱离当前 HTTP 请求上下文.*取消信号.*其他页面的同类阻塞接口/);
+  assert.match(read('references/delivery-feedback.md'), /严防 `2 \/ 0` 分母错乱.*单条执行明细列表/);
   assert.match(read('references/delivery-feedback.md'), /用户中途喊停要求先讲解参数时立即停手/);
   assert.match(read('references/frontend-interface-quality.md'), /表格行内操作收敛与弹窗筛选栏防全局样式污染/);
 
@@ -164,7 +164,7 @@ test('四轮实战复盘五项深夜踩坑细则（解压即用平铺打包/宽�
   assert.match(read('references/release-packaging.md'), /默认平铺打包、解压即用.*tar -tzf.*空顶层文件夹/);
   assert.match(read('references/frontend-interface-quality.md'), /宽屏双栏紧凑布局（`880px–1040px`）一屏呈现/);
   assert.match(read('references/frontend-interface-quality.md'), /吸顶表头实色防穿透与表格列间距防撞字.*100% 不透明实色背景/);
-  assert.match(read('references/code-craft.md'), /跨模块关联查询必核写入端真实枚举与主键格式.*"outbound"/);
+  assert.match(read('references/code-craft.md'), /跨模块关联查询必核写入端真实枚举与主键格式/);
   assert.match(read('references/code-craft.md'), /暂停后继续\/重启严禁重置累计统计/);
   assert.match(read('references/quick-core.md'), /关联查询先核写入端真实枚举值/);
   assert.match(read('references/quick-core.md'), /任务暂停再继续禁重置累计统计/);
@@ -187,7 +187,7 @@ test('五轮实战复盘六项细则（切筛选清隐藏勾选/真排序核验/
   assert.match(craftRules, /原始导入载荷无损保留与探测禁覆写用户模式.*Raw Payload.*静态固定值/);
 
   const perfRules = read('references/performance-baseline.md');
-  assert.match(perfRules, /常驻进程平滑重启等锁与错峰自动重连.*宝塔.*免重启零掉线/);
+  assert.match(perfRules, /常驻进程平滑重启等锁与错峰自动重连.*进程管理器.*免重启零掉线/);
 
   assert.match(read('references/source-policy.md'), /五轮实战对话复盘补强（2026-12-04 03:10）/);
 });
@@ -309,7 +309,7 @@ test('七轮实战复盘十项细则（静态全目录清旧打包/轮询禁套�
 
   const uiRules = read('references/frontend-interface-quality.md');
   assert.match(uiRules, /区分首次加载与静默刷新，禁轮询套遮罩/);
-  assert.match(uiRules, /弹窗提交清空表单、响应瘦身秒关且派生全参/);
+  assert.match(uiRules, /弹窗提交清空表单、响应瘦身秒关且派生可调参数/);
   assert.match(uiRules, /字典增删全站扫盲同步刷新跨页签缓存/);
 
   const craftRules = read('references/code-craft.md');
@@ -327,7 +327,7 @@ test('七轮实战复盘十项细则（静态全目录清旧打包/轮询禁套�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   for (const key of [
     '区分首次加载与静默刷新，禁轮询套遮罩',
-    '弹窗提交清空表单、响应瘦身秒关且派生全参',
+    '弹窗提交清空表单、响应瘦身秒关且派生可调参数',
     '字典增删全站扫盲同步刷新跨页签缓存',
     '同仓多进程共用默认常量且诊断与业务同参数',
     '故障切换与自动补位严禁越出用户选定范围',
@@ -336,4 +336,33 @@ test('七轮实战复盘十项细则（静态全目录清旧打包/轮询禁套�
   ]) {
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失七轮细则：${key}`);
   }
+});
+
+test('通用性防污染门禁：全技能通用规则严禁夹带特定项目或垂直业务黑话', () => {
+  const excluded = new Set([
+    'source-policy.md',
+    'source-original.md',
+    'source-speed.md',
+    'full-production-engineering.md',
+    'upstream-notes.md',
+  ]);
+  const forbidden = [
+    '群发', '换号', '测活', '锁区', '粘性出口', '代理池', '坐席', '号池',
+    '封号', '宝塔', '售后导出', '账号上下线', '掉线风控', 'wsxyyk', 'wssxrz',
+    'WhatsApp', '全参', '六段', '补发', '抢登下线', '代理超时', '拉黑', 'car-guide',
+  ];
+  const targets = [
+    path.join(skill, 'SKILL.md'),
+    path.join(root, 'global-AGENTS.example.md'),
+    ...fs.readdirSync(path.join(skill, 'references'))
+      .filter(f => f.endsWith('.md') && !excluded.has(f))
+      .map(f => path.join(skill, 'references', f)),
+  ];
+  const violations = [];
+  for (const file of targets) {
+    const body = fs.readFileSync(file, 'utf8');
+    const hit = forbidden.filter(term => body.includes(term));
+    if (hit.length) violations.push(`${path.relative(root, file)}: ${hit.join(', ')}`);
+  }
+  assert.deepEqual(violations, [], `通用规则出现特定项目业务词汇：\n${violations.join('\n')}`);
 });

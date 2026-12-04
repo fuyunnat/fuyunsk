@@ -39,7 +39,7 @@ SEO 只对**公开、希望被搜索引擎发现的页面**生效。后台、登
 完整检查按实际影响裁剪，核心顺序是：
 
 1. **可访问与状态码**：正式页面、重定向、404/410、软 404、认证和错误页是否符合预期。
-2. **抓取控制**：`robots.txt`、meta robots、`X-Robots-Tag`、CDN/WAF 是否意外阻挡重要页面或资源。若用户明确要求某落地页“禁止被搜索引擎收录”且本机已有该页面源码，直接帮用户把 `noindex, nofollow` 写进本地文件再交付上传，不只贴代码片段让小白手改；给出宝塔或 Nginx 子 `location` 的 `add_header X-Robots-Tag` 配置时，避开面板自动重写注释区块并一并保留父级 `Strict-Transport-Security` 等安全头（防 Nginx 子块 `add_header` 覆盖父级响应头）。
+2. **抓取控制**：`robots.txt`、meta robots、`X-Robots-Tag`、CDN/WAF 是否意外阻挡重要页面或资源。若用户明确要求某落地页“禁止被搜索引擎收录”且本机已有该页面源码，直接帮用户把 `noindex, nofollow` 写进本地文件再交付上传，不只贴代码片段让小白手改；给出运维面板或 Nginx 子 `location` 的 `add_header X-Robots-Tag` 配置时，避开面板自动重写注释区块并一并保留父级 `Strict-Transport-Security` 等安全头（防 Nginx 子块 `add_header` 覆盖父级响应头）。
 3. **索引与 canonical**：重复 URL、参数页、协议/域名/尾斜杠变体、分页/筛选、规范 URL 是否一致。`rel=canonical` 是给搜索引擎的规范化信号，不当成强制保证。
 4. **重定向和 URL 稳定性**：永久迁移优先保留旧 URL 到新 URL 的可验证跳转，避免链式跳转和把大量旧链接直接打成 404。公开 URL/slug 大规模变化属于高影响 SEO 变更，见第九节。
 5. **站点地图**：只列希望进入搜索结果的规范 URL，使用绝对 URL；大型站点按协议限制拆分。提交 sitemap 是发现/抓取信号，不承诺一定收录。
