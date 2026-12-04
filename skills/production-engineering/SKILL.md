@@ -9,7 +9,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 
 **目标提示词优先**：独立口令或明确要生成“目标提示词”时，按已有上下文给可复制、独立可用提示词，含必做、验收及完成即停；缺资料用【待补】模板，不追问；输出后停，不启动目标、不执行代码/改文件/建清单/开面板/调用目标工具。按需读 `references/planning-persistence.md`。
 
-**先分轻重**：只问不改直接答，不读规则、不建文件。快速小改只读 `references/quick-core.md`，1–5文件不跑批量读取、不建清单；报错读 `bugfix-fast-loop.md`；补记录用 `记录收尾`。
+**先分轻重**：只问不改直接答，不读规则、不建文件。快速小改只读 `references/quick-core.md`，1–3文件不跑批量读取、不建清单；报错读 `bugfix-fast-loop.md`；补记录用 `记录收尾`。
 
 ## 实施流程（记录收尾、目标提示词除外）
 
@@ -34,7 +34,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | 二开上游同步 | `upstream-sync.md` |
 | SEO/收录 | `seo-engineering.md` |
 | 整项目迁移 | `project-migration.md`迁移台账 |
-| 6+独立文件/长任务主动开短命子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
+| 4+独立文件/长任务主动开短命子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
 | Git/回滚 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
 | 后端/接口 | `references/routing.md`、`observability-debugging.md` |
 

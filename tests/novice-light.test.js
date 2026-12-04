@@ -238,21 +238,23 @@ test('零容忍无日志哑巴项目：全局规则、SKILL、小改、路由、
   }
 });
 
-test('多文件改动（6+独立文件）默认拆短命子智能体不重叠并行改且用完即退全入口贯通', () => {
+test('多文件改动（4+读改文件）免指令强制调内置短命子智能体不重叠分片且告知分工全入口贯通', () => {
   const { spawnSync } = require('node:child_process');
   const script = path.join(skill, 'scripts/read-rules.js');
 
-  assert.match(globalAgents, /6\+独立文件拆短命子智能体并行改/);
-  assert.match(read('SKILL.md'), /6\+独立文件\/长任务主动开短命子智能体/);
-  assert.match(read('references/quick-core.md'), /改 6\+ 独立文件（拆短命子智能体并行改）/);
+  assert.match(globalAgents, /4\+读改文件免指令强制调内置短命子智能体分片并行并告知分工/);
+  assert.match(read('SKILL.md'), /4\+独立文件\/长任务主动开短命子智能体/);
+  assert.match(read('references/quick-core.md'), /需读改 4\+ 独立文件（免指令调内置短命子智能体分片并告知分工）/);
 
   const agentRules = read('references/agentic-execution.md');
-  assert.match(agentRules, /多个用完即退的短命子智能体/);
+  assert.doesNotMatch(agentRules, /拆分成本更高时直接完成/);
+  assert.match(agentRules, /invoke_subagent/);
+  assert.match(agentRules, /无感触发 \+ 显式可知/);
   assert.match(agentRules, /先定统一底座再派活/);
   assert.match(agentRules, /文件严格互斥不重叠/);
   assert.match(agentRules, /用完即退，禁碰 Git 与打包/);
 
   const compactImpl = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '后端'], { encoding: 'utf8' });
   assert.equal(compactImpl.status, 0, compactImpl.stderr);
-  assert.ok(compactImpl.stdout.includes('6+ 独立文件拆短命子智能体并行改'), '常规实现阶段摘要必须直接提示 6+ 文件短命子智能体分片');
+  assert.ok(compactImpl.stdout.includes('4+ 读改文件免指令调内置短命子智能体并告知分工'), '常规实现阶段摘要必须直接提示 4+ 文件免指令短命子智能体分片');
 });
