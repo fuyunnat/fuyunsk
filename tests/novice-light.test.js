@@ -211,16 +211,16 @@ test('零容忍无日志哑巴项目：全局规则、SKILL、小改、路由、
   const { spawnSync } = require('node:child_process');
   const script = path.join(skill, 'scripts/read-rules.js');
 
-  assert.match(globalAgents, /新写项目与服务\/任务必落 `log\/` 日志禁黑盒/);
+  assert.match(globalAgents, /新项目必落 `log\/` 禁黑盒/);
 
   const entry = read('SKILL.md');
   const codeRow = entry.split('\n').find(l => l.startsWith('| 规划/二开/配置/代码 |'));
   const backendRow = entry.split('\n').find(l => l.startsWith('| 后端/接口 |'));
   assert.ok(codeRow && codeRow.includes('observability-debugging.md'), '代码实现场景必须直接加载日志规范');
   assert.ok(backendRow && backendRow.includes('observability-debugging.md'), '后端/接口场景必须直接加载日志规范');
-  assert.match(entry, /新写项目与服务\/任务必落 `log\/` 脱敏日志禁黑盒/);
+  assert.match(entry, /新项目必落 `log\/` 脱敏日志禁黑盒/);
 
-  assert.match(read('references/quick-core.md'), /新写项目必建 `log\/` 可排查日志禁黑盒/);
+  assert.match(read('references/quick-core.md'), /新项目必建 `log\/` 日志禁黑盒/);
   assert.match(read('references/routing.md'), /严禁无日志哑巴项目/);
   assert.match(read('references/verification-report.md'), /无日志输出的“哑巴项目”视同未完成/);
 
@@ -242,7 +242,7 @@ test('多文件改动（4+读改文件）免指令强制调内置短命子智能
   const { spawnSync } = require('node:child_process');
   const script = path.join(skill, 'scripts/read-rules.js');
 
-  assert.match(globalAgents, /4\+读改文件免指令强制调内置短命子智能体分片并行并告知分工/);
+  assert.match(globalAgents, /4\+读改文件免指令调短命子智能体分片并告知/);
   assert.match(read('SKILL.md'), /4\+独立文件\/长任务主动开短命子智能体/);
   assert.match(read('references/quick-core.md'), /需读改 4\+ 独立文件（免指令调内置短命子智能体分片并告知分工）/);
 
@@ -257,4 +257,44 @@ test('多文件改动（4+读改文件）免指令强制调内置短命子智能
   const compactImpl = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '后端'], { encoding: 'utf8' });
   assert.equal(compactImpl.status, 0, compactImpl.stderr);
   assert.ok(compactImpl.stdout.includes('4+ 读改文件免指令调内置短命子智能体并告知分工'), '常规实现阶段摘要必须直接提示 4+ 文件免指令短命子智能体分片');
+});
+
+test('三合一升级：反盲从直说纠偏、四道性能硬门槛与务实模块化禁千行巨无霸全链路贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(globalAgents, /做法有坑禁附和直说/);
+  assert.match(read('SKILL.md'), /做法有坑禁附和直说/);
+  assert.match(read('references/quick-core.md'), /做法有坑禁附和直说/);
+  assert.match(read('references/novice-clarification.md'), /业务目标优先，错误做法禁附和必直说/);
+
+  const perfRules = read('references/performance-baseline.md');
+  for (const phrase of [
+    '默认按千级数据与多页并发写代码',
+    '查询筛选走纯只读快路径禁持锁写盘',
+    '常驻多在线与长连接系统防单点卡死',
+    '搜索筛选加防抖且切换必取消旧请求',
+    '高频推送节流合并刷新禁整表重绘',
+    '隐藏页签与后台窗口必须暂停轮询',
+  ]) {
+    assert.ok(perfRules.includes(phrase), `性能底线缺少硬门槛：${phrase}`);
+  }
+
+  assert.match(read('references/code-craft.md'), /务实模块化：禁千行巨无霸也禁空壳设计/);
+  assert.match(read('references/source-policy.md'), /反盲从坦诚纠偏、四道性能硬门槛与务实模块化升级（2026-12-04 15:52）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '默认按千级数据与多页并发写代码',
+    '查询筛选走纯只读快路径禁持锁写盘',
+    '搜索筛选加防抖且切换必取消旧请求',
+    '高频推送节流合并刷新禁整表重绘',
+    '隐藏页签与后台窗口必须暂停轮询',
+    '务实模块化：禁千行巨无霸也禁空壳设计',
+    '业务目标优先，错误做法禁附和必直说',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失新门槛：${key}`);
+  }
 });

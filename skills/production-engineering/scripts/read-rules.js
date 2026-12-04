@@ -109,7 +109,7 @@ function readBatch(opts, dir = base) {
 
 const metaProcessDocs = new Set([
   'source-policy.md', 'novice-clarification.md', 'task-lanes.md', 'preflight-decision.md', 'task-card.md',
-  'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'mc-ui-scaffold.md',
+  'behavior-preservation.md', 'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'mc-ui-scaffold.md',
 ]);
 
 function smartShorten(line, maxChars = 56) {
