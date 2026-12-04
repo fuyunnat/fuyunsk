@@ -34,7 +34,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | 二开上游同步 | `upstream-sync.md` |
 | SEO/收录 | `seo-engineering.md` |
 | 整项目迁移 | `project-migration.md`迁移台账 |
-| 长任务/独立任务主动开子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
+| 6+独立文件/长任务主动开短命子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
 | Git/回滚 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
 | 后端/接口 | `references/routing.md`、`observability-debugging.md` |
 
@@ -45,7 +45,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 - 八荣八耻、第一性原理、最小改动；原稿不改，例外见 `references/source-policy.md`
 - 高风险：不清库、不重建现有数据库；查隐式迁移，恢复代码不回滚数据，见 `database-upgrade-safety.md`；可恢复
 - 旧接口、数据、配置、客户端先兼容，验证后淘汰；不顺手重构/格式化/切栈。组织见300/400/600，函数 80行，性能见 `performance-baseline.md`
-- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui；从零新设计才用 shadcn/ui + Tailwind CSS、Morphicons；原貌优先，UI一级验收
+- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui；新设计才用 shadcn/ui + Tailwind CSS、Morphicons；原貌优先，UI一级验收
 - 不盲试、不叠补丁、不删测伪造通过；新写项目与服务/任务必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁原生丑控件/口头话/入库二进制；不自动合并/强推/删远端/部署
 
 不因新对话续旧任务。业务任务跑业务项目测试，不跑技能自检；无法验证就报告

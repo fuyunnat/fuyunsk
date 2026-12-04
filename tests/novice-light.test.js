@@ -237,3 +237,22 @@ test('零容忍无日志哑巴项目：全局规则、SKILL、小改、路由、
     assert.ok(compactBackend.stdout.includes(key), `后端精简摘要不得截断丢失日志核心门槛：${key}`);
   }
 });
+
+test('多文件改动（6+独立文件）默认拆短命子智能体不重叠并行改且用完即退全入口贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(globalAgents, /6\+独立文件拆短命子智能体并行改/);
+  assert.match(read('SKILL.md'), /6\+独立文件\/长任务主动开短命子智能体/);
+  assert.match(read('references/quick-core.md'), /改 6\+ 独立文件（拆短命子智能体并行改）/);
+
+  const agentRules = read('references/agentic-execution.md');
+  assert.match(agentRules, /多个用完即退的短命子智能体/);
+  assert.match(agentRules, /先定统一底座再派活/);
+  assert.match(agentRules, /文件严格互斥不重叠/);
+  assert.match(agentRules, /用完即退，禁碰 Git 与打包/);
+
+  const compactImpl = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '后端'], { encoding: 'utf8' });
+  assert.equal(compactImpl.status, 0, compactImpl.stderr);
+  assert.ok(compactImpl.stdout.includes('6+ 独立文件拆短命子智能体并行改'), '常规实现阶段摘要必须直接提示 6+ 文件短命子智能体分片');
+});
