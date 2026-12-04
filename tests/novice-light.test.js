@@ -199,9 +199,41 @@ test('六轮实战复盘五项细则（静默刷新筛选计数与全站扫盲/�
 
   const obsRules = read('references/observability-debugging.md');
   assert.match(obsRules, /`git commit` 短哈希与 `build_time`/);
-  assert.match(obsRules, /漏打掉线瞬间的触发原因.*SPA `index\.html` 兜底伪装成 `HTTP 200`/);
+  assert.match(obsRules, /漏打掉线瞬间的触发原因/);
+  assert.match(obsRules, /SPA `index\.html` 兜底伪装成 `HTTP 200`/);
 
   assert.match(read('references/frontend-delivery-loop.md'), /主力技术栈一步拉起后端与前端完整可访问界面/);
   assert.match(read('references/release-packaging.md'), /主动同步刷新最新部署包并附路径/);
   assert.match(read('references/source-policy.md'), /六轮实战对话复盘补强（2026-12-04 14:05）/);
+});
+
+test('零容忍无日志哑巴项目：全局规则、SKILL、小改、路由、精简摘要与验收全链路强制落盘可排查日志', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(globalAgents, /新写项目与服务\/任务必落 `log\/` 日志禁黑盒/);
+
+  const entry = read('SKILL.md');
+  const codeRow = entry.split('\n').find(l => l.startsWith('| 规划/二开/配置/代码 |'));
+  const backendRow = entry.split('\n').find(l => l.startsWith('| 后端/接口 |'));
+  assert.ok(codeRow && codeRow.includes('observability-debugging.md'), '代码实现场景必须直接加载日志规范');
+  assert.ok(backendRow && backendRow.includes('observability-debugging.md'), '后端/接口场景必须直接加载日志规范');
+  assert.match(entry, /新写项目与服务\/任务必落 `log\/` 脱敏日志禁黑盒/);
+
+  assert.match(read('references/quick-core.md'), /新写项目必建 `log\/` 可排查日志禁黑盒/);
+  assert.match(read('references/routing.md'), /严禁无日志哑巴项目/);
+  assert.match(read('references/verification-report.md'), /无日志输出的“哑巴项目”视同未完成/);
+
+  const compactBackend = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '后端'], { encoding: 'utf8' });
+  assert.equal(compactBackend.status, 0, compactBackend.stderr);
+  for (const key of [
+    '严禁交付无日志输出的“哑巴项目”',
+    '每次进程启动新建一份带时间戳的日志文件',
+    '启动首屏必打日志路径、进程与构建版本',
+    '接口、任务与外部调用必记耗时和错误',
+    '断线根因不得漏打',
+    '交付必开日志文件核对并给完整路径',
+  ]) {
+    assert.ok(compactBackend.stdout.includes(key), `后端精简摘要不得截断丢失日志核心门槛：${key}`);
+  }
 });

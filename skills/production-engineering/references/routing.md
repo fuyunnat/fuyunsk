@@ -57,6 +57,6 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 
 原文第四章 `04-00.md` 至 `04-10.md`（含中文提交格式）；主线/合并/部署需授权，见 `git-team-delivery.md`。
 
-生产日志是交付能力：失败路径无日志不能交付。每次启动新建带时间戳文件。见 `observability-debugging.md`。
+生产日志是交付能力：严禁无日志哑巴项目，新写项目与服务必落 `log/`，失败路径无日志不能交付。每次启动新建带时间戳文件，见 `observability-debugging.md`。
 
 原稿与授权见 source-policy；`rules-speed/01-01.md`、`01-02.md` 保留组织/回归补充。外部方法按需选 `design-testing.md`、`proven-engineering-methods.md`；来源维护才读 `upstream-notes.md`。

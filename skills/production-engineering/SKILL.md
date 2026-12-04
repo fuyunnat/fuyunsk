@@ -15,9 +15,9 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 
 0. **先评估**：读 `task-card.md`、`preflight-decision.md`；大改记 `HEAD` 还原点。
 1. **目标**：先读用户源码，列目录不算已读；明确改变、保留和依据。源码可查不反问；结果歧义暂停，用人话给 2–3 个选项和推荐，见 `novice-clarification.md`。
-2. **边界**：所有写入遵守 `references/project-write-boundary.md`。核实当前聊天关联 `PROJECT_ROOT`，非 Codex/技能目录；保护用户改动和原业务逻辑、API、数据、配置、权限、副作用、流程；重构/优化/UI/换栈不擅改结果。
+2. **边界**：所有写入遵守 `references/project-write-boundary.md`。核实当前聊天关联 `PROJECT_ROOT`，非 Codex/技能目录；护用户改动和原业务逻辑、API、数据、配置、权限、副作用、流程；重构/优化/UI/换栈不擅改结果。
 3. **工作**：清单门禁见 `workflow-checklist.md`。跨模块大改/多阶段续作/高风险/缺真实测试条件需交接/已有清单/要进度时，先读/建/更新 `PROJECT_ROOT/工作流程.md`，首项标“进行中”；小改用任务卡；续作先读，补充按本批范围处理。
-4. **验证**：Bug 先复现、看懂再改、亲自验证。按 `bounded-completion.md` 定范围/检查点，两次最小修复失败再深入诊断；按影响回归与真实验收，复用有效证据，缺条件单列。
+4. **验证**：Bug 先复现、看懂再改、亲自验证。按 `bounded-completion.md` 定范围/检查点，两次最小修复失败再深入诊断；按影响回归与真实验收，缺条件单列。
 5. **收尾**：先核对清单收尾，验收交付完即停。用人话说改好了什么、用户现在能做什么；按 `verification-report.md` 报做了啥、没做完啥、怎么测的、没测啥、缺啥；无证据不说通过。
 
 ## 读取
@@ -27,7 +27,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | 只读 | `rules/00-00.md`、`01-00.md`、`02-01.md` |
 | Bug | `bugfix-fast-loop.md`、`observability-debugging.md`、`delivery-feedback.md`；升级读 `diagnosis-feedback-loop.md` |
 | QA/收尾 | `verification-report.md`；复杂/高风险读 `qa-acceptance.md` |
-| 规划/二开/配置/代码 | `planning-persistence.md`、`parallel-template-development.md`、`configuration-localization.md`、`code-craft.md` |
+| 规划/二开/配置/代码 | `planning-persistence.md`、`parallel-template-development.md`、`configuration-localization.md`、`code-craft.md`、`observability-debugging.md` |
 | 前端/后台 | 第九章、`frontend-stack.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`；无前端`mc-ui-scaffold.md` |
 | UI视觉/太大占屏/跑版 | `frontend-design-intelligence.md`、`ui-visual-verification.md` |
 | 进度面板 | `workflow-progress-panel.md`按需启动 |
@@ -36,17 +36,16 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | 整项目迁移 | `project-migration.md`迁移台账 |
 | 长任务/独立任务主动开子智能体 | `context-memory-continuity.md`、`agentic-execution.md`、`spec-review.md` |
 | Git/回滚 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
-| 后端/接口 | `references/routing.md` |
+| 后端/接口 | `references/routing.md`、`observability-debugging.md` |
 
 读：`node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`（默认精简摘要/`--full`）；无Node读文件。
 
 ## 保护
 
 - 八荣八耻、第一性原理、最小改动；原稿不改，例外见 `references/source-policy.md`
-- 高风险：不清库、不重建现有数据库；启动/测试先查隐式迁移。恢复代码不回滚数据，见 `database-upgrade-safety.md`
-- 可恢复；明确放弃不备份按授权
+- 高风险：不清库、不重建现有数据库；查隐式迁移，恢复代码不回滚数据，见 `database-upgrade-safety.md`；可恢复
 - 旧接口、数据、配置、客户端先兼容，验证后淘汰；不顺手重构/格式化/切栈。组织见300/400/600，函数 80行，性能见 `performance-baseline.md`
-- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui；从零新设计才用 shadcn/ui + Tailwind CSS、Morphicons；源码原貌优先，UI一级验收
-- 不盲试、不叠补丁、不删测伪造通过；生产后端关键失败留脱敏日志；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁原生丑控件/口头话/入库二进制；不自动合并/强推/删远端/部署
+- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui；从零新设计才用 shadcn/ui + Tailwind CSS、Morphicons；原貌优先，UI一级验收
+- 不盲试、不叠补丁、不删测伪造通过；新写项目与服务/任务必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁原生丑控件/口头话/入库二进制；不自动合并/强推/删远端/部署
 
 不因新对话续旧任务。业务任务跑业务项目测试，不跑技能自检；无法验证就报告
