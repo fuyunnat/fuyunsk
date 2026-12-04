@@ -191,3 +191,17 @@ test('五轮实战复盘六项细则（切筛选清隐藏勾选/真排序核验/
 
   assert.match(read('references/source-policy.md'), /五轮实战对话复盘补强（2026-12-04 03:10）/);
 });
+
+test('六轮实战复盘五项细则（静默刷新筛选计数与全站扫盲/服务端全量排序/启动日志带版本与主动更包/API防SPA兜底与掉线原因/主力栈前后端一步启动）落盘', () => {
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /对全量匹配记录排序后再分页.*严禁只排当前页内存切片/);
+  assert.match(uiRules, /无感静默刷新列表、顶部汇总卡片与各筛选标签括号计数.*其他列表页/);
+
+  const obsRules = read('references/observability-debugging.md');
+  assert.match(obsRules, /`git commit` 短哈希与 `build_time`/);
+  assert.match(obsRules, /漏打掉线瞬间的触发原因.*SPA `index\.html` 兜底伪装成 `HTTP 200`/);
+
+  assert.match(read('references/frontend-delivery-loop.md'), /主力技术栈一步拉起后端与前端完整可访问界面/);
+  assert.match(read('references/release-packaging.md'), /主动同步刷新最新部署包并附路径/);
+  assert.match(read('references/source-policy.md'), /六轮实战对话复盘补强（2026-12-04 14:05）/);
+});
