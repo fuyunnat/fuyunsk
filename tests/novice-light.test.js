@@ -305,7 +305,7 @@ test('七轮实战复盘十项细则（静态全目录清旧打包/轮询禁套�
 
   const pkgRules = read('references/release-packaging.md');
   assert.match(pkgRules, /唯一脚本固化平铺打包、清垃圾与真版本核验/);
-  assert.match(pkgRules, /前端静态产物清旧并同步全部生效目录/);
+  assert.match(pkgRules, /前端静态产物清旧且包内仅留唯一生效目录、禁带扩展头/);
 
   const uiRules = read('references/frontend-interface-quality.md');
   assert.match(uiRules, /区分首次加载与静默刷新，禁轮询套遮罩/);
@@ -365,4 +365,19 @@ test('通用性防污染门禁：全技能通用规则严禁夹带特定项目�
     if (hit.length) violations.push(`${path.relative(root, file)}: ${hit.join(', ')}`);
   }
   assert.deepEqual(violations, [], `通用规则出现特定项目业务词汇：\n${violations.join('\n')}`);
+});
+
+test('八轮实战复盘三项通用细则（操作后保筛选分页防误删/包内仅留唯一静态目录禁扩展头/喊停即中断子代理核现场）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/frontend-interface-quality.md'), /操作与刷新后严禁重置当前筛选、分组与分页状态/);
+  assert.match(read('references/release-packaging.md'), /前端静态产物清旧且包内仅留唯一生效目录、禁带扩展头.*xattr/);
+  assert.match(read('references/agentic-execution.md'), /立即中断全部运行中的子智能体/);
+  assert.match(read('references/source-policy.md'), /八轮实战对话复盘补强（2026-12-05 04:15）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('操作与刷新后严禁重置当前筛选、分组与分页状态'), '精简摘要不得截断丢失八轮前端核心防误删规则');
 });
