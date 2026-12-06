@@ -404,3 +404,32 @@ test('九轮实战复盘五项通用细则（单节点隔离与重连归队/单�
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失九轮细则：${key}`);
   }
 });
+
+test('十轮实战复盘五项通用细则（URL路由防刷新回首页/资金履约行锁防重付/防亏定价与多租户复合键/白标零泄漏与试跑模式/客户端内置崩溃日志）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /<select>/);
+  assert.match(uiRules, /页面导航状态必须同步 URL，刷新严禁跳回首页/);
+
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /资金与外部履约须行锁原子认领，防并发重付漏发/);
+  assert.match(craftRules, /定价折扣必设成本防倒挂校验且多租户按复合键隔离/);
+
+  assert.match(read('references/delivery-feedback.md'), /对外边界零泄漏上游通道且涉资流程提供无损试跑模式/);
+  assert.match(read('references/observability-debugging.md'), /客户端与插件内置异常诊断视图，不让用户翻系统底层日志/);
+  assert.match(read('references/source-policy.md'), /十轮实战对话复盘补强（2026-12-07）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '页面导航状态必须同步 URL，刷新严禁跳回首页',
+    '资金与外部履约须行锁原子认领，防并发重付漏发',
+    '定价折扣必设成本防倒挂校验且多租户按复合键隔离',
+    '对外边界零泄漏上游通道且涉资流程提供无损试跑模式',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十轮细则：${key}`);
+  }
+});
