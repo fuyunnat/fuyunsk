@@ -381,3 +381,26 @@ test('八轮实战复盘三项通用细则（操作后保筛选分页防误删/�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('操作与刷新后严禁重置当前筛选、分组与分页状态'), '精简摘要不得截断丢失八轮前端核心防误删规则');
 });
+
+test('九轮实战复盘五项通用细则（单节点隔离与重连归队/单一版本源错位预警/锁释放冷启动与切态清全量/无错不发空附件与流程引导/局域网通配地址实时IP）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/performance-baseline.md'), /单节点异常只隔离不停全局且重连自动归队/);
+  assert.match(read('references/release-packaging.md'), /单一版本源注入前后端并做版本错位预警/);
+  assert.match(read('references/code-craft.md'), /锁必全路径释放、冷启动禁半态重拷贝且切态清全量/);
+  assert.match(read('references/delivery-feedback.md'), /无错不发空附件且交互流程缺前置须给引导/);
+  assert.match(read('references/frontend-delivery-loop.md'), /局域网跨设备联调须绑通配地址并现查实时 IP/);
+  assert.match(read('references/source-policy.md'), /九轮实战对话复盘补强（2026-12-06）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '单节点异常只隔离不停全局且重连自动归队',
+    '锁必全路径释放、冷启动禁半态重拷贝且切态清全量',
+    '无错不发空附件且交互流程缺前置须给引导',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失九轮细则：${key}`);
+  }
+});
