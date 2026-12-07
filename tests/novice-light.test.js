@@ -433,3 +433,29 @@ test('十轮实战复盘五项通用细则（URL路由防刷新回首页/资金�
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十轮细则：${key}`);
   }
 });
+
+test('十一轮实战复盘六项通用细则（默认私有仓/纯源码剔无关/报价校验与配置落盘/媒体去重不锁死/扫码自动推进禁刷屏/气泡定宽与同版联调）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/git-team-delivery.md'), /新建远端仓库默认私有防泄密/);
+  assert.match(read('references/release-packaging.md'), /纯源码交付包先剔除无关内部模块/);
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /外部报价校验有效状态且保存配置必持久化落盘/);
+  assert.match(craftRules, /高频媒体服务端去重缓存且同步禁握实体级写锁/);
+  assert.match(read('references/delivery-feedback.md'), /异步扫码与机器人交互全自动推进且禁刷屏/);
+  assert.match(read('references/frontend-interface-quality.md'), /Flex 气泡父定宽防缩窄且避免多重嵌套滚动条/);
+  assert.match(read('references/frontend-delivery-loop.md'), /前后端联调须同步生效后再报可用/);
+  assert.match(read('references/source-policy.md'), /十一轮实战对话复盘补强（2026-12-08）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '外部报价校验有效状态且保存配置必持久化落盘',
+    '高频媒体服务端去重缓存且同步禁握实体级写锁',
+    '异步扫码与机器人交互全自动推进且禁刷屏',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十一轮细则：${key}`);
+  }
+});
