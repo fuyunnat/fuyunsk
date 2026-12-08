@@ -498,3 +498,16 @@ test('十三轮实战复盘五项通用细则（纯字母数字二进制/精简e
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十三轮细则：${key}`);
   }
 });
+
+test('十四轮浏览器调试 MCP 主动直抓控制台与网络请求规则落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/frontend-delivery-loop.md'), /已挂 Chrome DevTools MCP 时直抓控制台与网络请求/);
+  assert.match(read('references/observability-debugging.md'), /chrome-devtools/);
+  assert.match(read('references/source-policy.md'), /十四轮浏览器调试 MCP 联动补强（2026-12-08 傍晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
