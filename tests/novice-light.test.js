@@ -459,3 +459,20 @@ test('十一轮实战复盘六项通用细则（默认私有仓/纯源码剔无�
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十一轮细则：${key}`);
   }
 });
+
+test('十二轮用户部署要求与聊天界面细则（面板直起禁多余脚本且原生读env端口/已读清红点滚底/禁彩色边框彩虹图标）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/release-packaging.md'), /直起主程序禁强塞多余脚本且原生自读 `\.env`/);
+  assert.match(read('references/configuration-localization.md'), /主程序原生直读 `\.env` 配端口不靠启动脚本/);
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /即时沟通同步已读清角标、自动滚底且零结果显式告警/);
+  assert.match(uiRules, /严禁给指标卡堆彩色边框/);
+  assert.match(read('references/source-policy.md'), /十二轮实战复盘与用户架构明确要求补强（2026-12-08）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('即时沟通同步已读清角标、自动滚底且零结果显式告警'), '精简摘要不得截断丢失十二轮聊天细则');
+});
