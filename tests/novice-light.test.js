@@ -511,3 +511,31 @@ test('十四轮浏览器调试 MCP 主动直抓控制台与网络请求规则落
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('十五轮实战复盘通用细则（SQLite WAL与4xx禁重试/目标数任务防误停与资源归还/多供应商可插拔与全量检索/多图页拆目录/纯源码零二进制与只读看后台）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/performance-baseline.md'), /SQLite 必开 WAL 且确定性 4xx 禁退避重试/);
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /目标成功数任务禁局部波动误停且租用资源必归还/);
+  assert.match(craftRules, /多供应商通道做可插拔驱动且字典全量检索禁截断/);
+  assert.match(read('references/frontend-interface-quality.md'), /多图静态页默认拆分资源目录禁塞巨型单 HTML/);
+  assert.match(read('references/release-packaging.md'), /确认零二进制残留/);
+  assert.match(read('references/release-packaging.md'), /醒目提示复制为 `\.env`/);
+  assert.match(read('references/observability-debugging.md'), /按天自动切分轮转日志文件/);
+  assert.match(read('references/delivery-feedback.md'), /严禁未经明确指令擅自点击任何开关/);
+  assert.match(read('references/source-policy.md'), /十五轮实战对话复盘补强（2026-12-09）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    'SQLite 必开 WAL 且确定性 4xx 禁退避重试',
+    '目标成功数任务禁局部波动误停且租用资源必归还',
+    '多供应商通道做可插拔驱动且字典全量检索禁截断',
+    '多图静态页默认拆分资源目录禁塞巨型单 HTML',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十五轮细则：${key}`);
+  }
+});
