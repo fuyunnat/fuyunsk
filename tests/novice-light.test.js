@@ -539,3 +539,30 @@ test('十五轮实战复盘通用细则（SQLite WAL与4xx禁重试/目标数任
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十五轮细则：${key}`);
   }
 });
+
+test('十六轮实战复盘通用细则（种子脚本重跑幂等/动态出口断旧连接池/下拉弹窗防死锁与禁闪全量/空参禁查全库与会话版本号踢人/在途收尾末次重查）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/database-upgrade-safety.md'), /种子数据与部署初始化脚本必须支持重跑幂等/);
+  const craftRules = read('references/code-craft.md');
+  assert.match(craftRules, /动态切换出口必断旧连接池且禁跨独立身份复用长连接/);
+  assert.match(craftRules, /严禁空数组静默回退拉取全库资源/);
+  assert.match(craftRules, /session_version/);
+  assert.match(craftRules, /超时释放前做末次状态重查/);
+  const uiRules = read('references/frontend-interface-quality.md');
+  assert.match(uiRules, /下拉开弹窗防焦点死锁、通知自动收起且筛选禁先闪全量/);
+  assert.match(uiRules, /不返回库存数的通道选择器须将已配置可用项置顶/);
+  assert.match(read('references/delivery-feedback.md'), /保留原上传源文件格式/);
+  assert.match(read('references/source-policy.md'), /十六轮实战对话复盘补强（2026-12-11）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  for (const key of [
+    '动态切换出口必断旧连接池且禁跨独立身份复用长连接',
+    '下拉开弹窗防焦点死锁、通知自动收起且筛选禁先闪全量',
+  ]) {
+    assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十六轮细则：${key}`);
+  }
+});
