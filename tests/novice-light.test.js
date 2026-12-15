@@ -566,3 +566,36 @@ test('十六轮实战复盘通用细则（种子脚本重跑幂等/动态出口�
     assert.ok(compact.stdout.includes(key), `精简摘要不得截断丢失十六轮细则：${key}`);
   }
 });
+
+test('十七轮升级：新增功能必按已落盘源码直出纯文本运行树（全入口贯通）及六项实战通用细则落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+  const freshReport = read('references/verification-report.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal.trim()) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal.trim())}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /新功能按源码出运行树/);
+  assert.match(freshEntry, /新功能按源码出运行树/);
+  assert.match(freshQuick, /新功能必读已写源码直出纯文本运行树（以代码为准，禁凭上下文脑补或擅造 HTML）/);
+  assert.match(freshReport, /新功能必现读已落盘源码直出纯文本运行树，严格以代码为准/);
+  assert.match(freshReport, /100% 以实际代码运行逻辑为准/);
+  assert.match(freshReport, /严禁自作主张生成复杂的 `\.html` 可视化网页文件/);
+
+  assert.match(read('references/configuration-localization.md'), /共用 Redis 或缓存须配独立前缀防多套实例串台/);
+  assert.match(read('references/release-packaging.md'), /严禁拿线上环境挤牙膏盲试，复杂外部或容器链路先闭环自证再发包/);
+  assert.match(read('references/code-craft.md'), /未经明确授权严禁缺货时静默跨源混调补货/);
+  assert.match(read('references/delivery-feedback.md'), /是否仅提取剩余可用数量/);
+  assert.match(read('references/frontend-interface-quality.md'), /禁再设默认关闭的隐藏全局总开关/);
+  assert.match(read('references/source-policy.md'), /十七轮实战复盘与「按实际代码直出运行树」强制交付升级（2026-12-15）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('新功能必现读已落盘源码直出纯文本运行树，严格以代码为准'), '精简摘要必须保留按实际代码直出运行树核心要求');
+});
