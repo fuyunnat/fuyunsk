@@ -599,3 +599,19 @@ test('十七轮升级：新增功能必按已落盘源码直出纯文本运行�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('新功能必现读已落盘源码直出纯文本运行树，严格以代码为准'), '精简摘要必须保留按实际代码直出运行树核心要求');
 });
+
+test('十八轮实战复盘四项通用细则（脱离PTY禁裸print防EIO/事件循环禁重计算磁盘阻塞/多Worker启动禁并发DDL与同表嵌套连接MDL死锁/持久化自定义菜单自动增量补齐）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/observability-debugging.md'), /严禁裸调 `print` 直写可能已断开的父终端 `PTY` 触发 `EIO`/);
+  assert.match(read('references/performance-baseline.md'), /单线程事件循环禁同步跑重计算与磁盘循环/);
+  assert.match(read('references/database-upgrade-safety.md'), /多进程启动禁并发跑 DDL 且禁持未提交事务嵌套同表新连接/);
+  assert.match(read('references/code-craft.md'), /必须对已有存档菜单做增量自动合并补齐/);
+  assert.match(read('references/source-policy.md'), /十八轮实战对话复盘补强（2026-12-15 晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('单线程事件循环禁同步跑重计算与磁盘循环'), '精简摘要不得截断丢失十八轮事件循环防卡死细则');
+});
