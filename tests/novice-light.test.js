@@ -615,3 +615,23 @@ test('十八轮实战复盘四项通用细则（脱离PTY禁裸print防EIO/事�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('单线程事件循环禁同步跑重计算与磁盘循环'), '精简摘要不得截断丢失十八轮事件循环防卡死细则');
 });
+
+test('十九轮实战复盘六项通用细则（入站禁静默吞包假回执/非HTTPS复制降级与侧栏挂载及宽表防1118/热路径异步审计与共享读锁/联调必跑本程序真实链路/多宿主隔离与防崩溃键误报/客户端物理剥离与黑盒自攻核验）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/code-craft.md'), /严禁静默丢弃载荷却向发送方伪造“已送达成功回执（`ACK`）”/);
+  assert.match(read('references/code-craft.md'), /按宿主包名\/变体显式隔离专属存储容器/);
+  assert.match(read('references/frontend-interface-quality.md'), /一键复制按钮必须兼容非 HTTPS.*navigator\.clipboard/);
+  assert.match(read('references/database-upgrade-safety.md'), /Error 1118/);
+  assert.match(read('references/performance-baseline.md'), /纯读列表查询须用共享读锁/);
+  assert.match(read('references/observability-debugging.md'), /严格区分“正常版本记录”与“真实异常计数”防重启永久误报/);
+  assert.match(read('references/release-packaging.md'), /对外客户端二进制物理剥离内部模块并做黑盒逆向自攻核验/);
+  assert.match(read('references/verification-report.md'), /联调必跑本项目真实链路且先核进程已重启/);
+  assert.match(read('references/source-policy.md'), /十九轮实战对话复盘补强（2026-12-16）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('联调必跑本项目真实链路且先核进程已重启'), '精简摘要不得截断丢失十九轮真实链路联调细则');
+});
