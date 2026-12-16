@@ -635,3 +635,19 @@ test('十九轮实战复盘六项通用细则（入站禁静默吞包假回执/�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('联调必跑本项目真实链路且先核进程已重启'), '精简摘要不得截断丢失十九轮真实链路联调细则');
 });
+
+test('二十轮实战复盘四项通用细则（跨服务枚举显式映射禁透传内部数字码/客户端千级记录禁塞偏好设置静默截断与滑动禁扫盘/加固绑定运行期代码哈希防离线仿真且禁静态检查冒充复攻并挤水分/多轮高风险真机跑稳先锁里程碑提交）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/code-craft.md'), /严禁将本系统内部数字状态码原样透传给外部接口触发 `400`/);
+  assert.match(read('references/performance-baseline.md'), /严禁塞进轻量级偏好设置.*或设隐式低上限静默截断丢弃旧数据/);
+  assert.match(read('references/release-packaging.md'), /严禁拿静态符号\/魔数扫描通过冒充已完成攻防复测/);
+  assert.match(read('references/release-packaging.md'), /严禁夸口“客户端绝对不可逆”/);
+  assert.match(read('references/git-team-delivery.md'), /在已授权分支先提交锁死里程碑还原点/);
+  assert.match(read('references/source-policy.md'), /二十轮实战对话复盘补强（2026-12-16 傍晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
