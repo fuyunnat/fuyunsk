@@ -651,3 +651,29 @@ test('二十轮实战复盘四项通用细则（跨服务枚举显式映射禁�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('二十一轮升级：可插拔模块边界（自包含目录+单点注册表+窄接口降级）与五处挂钩零残影拆包全入口贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal)}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /可插拔模块防卡顿/);
+  assert.match(freshEntry, /插拔模块禁千行泥球\/空壳/);
+  assert.match(freshQuick, /新模块单点插拔禁千行巨无霸与空壳/);
+  assert.match(read('references/code-craft.md'), /可插拔模块边界：独立目录自包含与单点挂载易拆装/);
+  assert.match(read('references/code-craft.md'), /单点注册表/);
+  assert.match(read('references/release-packaging.md'), /按模块裁剪定制包或独立拆出功能时五处挂钩零残影摘除/);
+  assert.match(read('references/source-policy.md'), /二十一轮可插拔模块边界与一键易拆架构升级（2026-12-16 晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('可插拔模块边界：独立目录自包含与单点挂载易拆装'), '精简摘要必须直接露出可插拔模块边界规范');
+});
