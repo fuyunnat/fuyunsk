@@ -512,6 +512,7 @@ test('十四轮浏览器调试 MCP 主动直抓控制台与网络请求规则落
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
 
+
 test('十五轮实战复盘通用细则（SQLite WAL与4xx禁重试/目标数任务防误停与资源归还/多供应商可插拔与全量检索/多图页拆目录/纯源码零二进制与只读看后台）落盘', () => {
   const { spawnSync } = require('node:child_process');
   const script = path.join(skill, 'scripts/read-rules.js');
@@ -652,6 +653,7 @@ test('二十轮实战复盘四项通用细则（跨服务枚举显式映射禁�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
 
+
 test('二十一轮升级：可插拔模块边界（自包含目录+单点注册表+窄接口降级）与五处挂钩零残影拆包全入口贯通', () => {
   const { spawnSync } = require('node:child_process');
   const script = path.join(skill, 'scripts/read-rules.js');
@@ -736,9 +738,9 @@ test('二十四轮升级：所有程序必带版本号（缺补 1.0.0、有则�
   assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
   assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
 
-  assert.match(freshGlobal, /程序版本号缺补`1\.0\.0`有则顺延/);
-  assert.match(freshEntry, /程序版本号缺补`1\.0\.0`有则顺延/);
-  assert.match(freshQuick, /程序必带版本号（缺补 `1\.0\.0`、有则顺延递增）/);
+  assert.match(freshGlobal, /版本号缺补`1\.0\.0`有则每次发包必递增/);
+  assert.match(freshEntry, /版本号缺补`1\.0\.0`有则每次改码发包必递增/);
+  assert.match(freshQuick, /程序必带版本号（缺补 `1\.0\.0`、有则顺延递增，每次改码发包必自增）/);
   assert.match(read('references/code-craft.md'), /程序必带版本号（缺补 `1\.0\.0`、有则顺延递增）.*严禁把已有版本重置回 `1\.0\.0`/);
   assert.match(read('references/release-packaging.md'), /项目缺少版本号.*从 `1\.0\.0` 起步补齐，已有版本号时严格顺延原版本号递增/);
   assert.match(read('references/verification-report.md'), /标明本次补齐或顺延后的当前版本号/);
@@ -814,6 +816,37 @@ test('二十六轮升级：重活强制拆多路短命子智能体硬门禁与 1
   assert.match(read('references/release-packaging.md'), /HideWindow: true/);
   assert.match(read('references/release-packaging.md'), /ChangeWindowMessageFilterEx/);
   assert.match(read('references/source-policy.md'), /二十六轮「重活强制拆多路短命子智能体硬门禁」与 12-18 下午至深夜四段实战全面复盘补强（2026-12-18 晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
+
+test('二十七轮升级：唯一版本源构建注入与每次改码发包强制自动递增（禁多处硬编码死锁 v1.0.0）及 23:14-23:43 实战细则全链路落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal.trim()) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal.trim())}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /版本号缺补`1\.0\.0`有则每次发包必递增/);
+  assert.match(freshEntry, /版本号缺补`1\.0\.0`有则每次改码发包必递增/);
+  assert.match(freshQuick, /每次改码发包必自增/);
+
+  assert.match(read('references/code-craft.md'), /唯一权威版本源.*自动递增一次/);
+  assert.match(read('references/code-craft.md'), /permanent/);
+  assert.match(read('references/code-craft.md'), /Certificate Pinning/);
+  assert.match(read('references/release-packaging.md'), /命令呢/);
+  assert.match(read('references/delivery-feedback.md'), /递增后的最新版本号/);
+  assert.match(read('references/performance-baseline.md'), /100ms–300ms/);
+  assert.match(read('references/performance-baseline.md'), /根证书池/);
+  assert.match(read('references/frontend-interface-quality.md'), /严禁每次重开逼用户重输地址重新登录/);
+  assert.match(read('references/source-policy.md'), /二十七轮「版本号单一源构建注入 \+ 每次改码发包强制自动递增（禁多处硬编码死锁 `1\.0\.0`）」与 23:14–23:43 实战复盘补强（2026-12-18 深夜）/);
 
   const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
   assert.equal(compact.status, 0, compact.stderr);
