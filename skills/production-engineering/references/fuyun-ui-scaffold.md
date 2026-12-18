@@ -1,4 +1,4 @@
-# 无前端项目：fuyun-ui 脚手架与设计基线
+# 无前端与从零前端：fuyun-ui 脚手架
 
 来源：[fuyunnat/fuyun-ui](https://github.com/fuyunnat/fuyun-ui)（Fuyun UI，私有脚手架仓库）。React 19 + TypeScript 5.7 + Vite 6 + Tailwind CSS 4 + shadcn（`radix-nova`）+ Radix + `knowns` 交互原语 + 增强 `DataTable` + 内置双图标引擎（`AppIcon` / `pulsoicon-react` / `@coolicons/react`），含工作台外壳、6 套语义色板、紧凑/舒展双密度与图表看板。
 
@@ -6,13 +6,13 @@
 
 | 项目现状 | 做法 |
 | --- | --- |
-| 没有任何前端（无页面、无前端工程，或只有后端/API） | 用 fuyun-ui 当脚手架起前端，按下文裁剪 |
+| 没有任何前端（无页面、无前端工程，或只有后端/API）或从零新开前端项目 | **强制用 fuyun-ui 当脚手架模板起前端**，直接复用模板内现成页面母版与全套组件改造成业务页，严禁 `npm create vite` 起空白项目或自作聪明手搓底层 UI |
 | 已有前端，且不是 fuyun-ui | **沿用该项目自己的框架、组件库、样式和视觉**，不换成 fuyun-ui、不并存第二套组件库；fuyun-ui 只作为下文“设计基线”的质量参考 |
-| 已经基于 fuyun-ui | 遵循项目内已有组件、`AppearanceContext` 与目录约定扩展 |
+| 已经基于 fuyun-ui | 遵循项目内已有组件、`AppearanceContext` 与目录约定扩展，严禁绕开现成组件手搓原生 HTML 控件 |
 
-“有前端”看真实代码：页面/模板、前端依赖、构建配置、组件目录任一存在即算。只有后端模板渲染的少量页面也算已有前端，不擅自另起 SPA。用户明确指定其他框架或视觉体系时，用户要求优先。已有前端的视觉改版仍受原样迁移、行为保护与整站换栈授权限制。
+“有前端”看真实代码：页面/模板、前端依赖、构建配置、组件目录任一存在即算。只有后端模板渲染的少量页面也算已有前端，不擅自另起 SPA。用户明确指定 Vue 等非 React 框架或明确声明不用 fuyun-ui 时，用户要求优先。已有前端的视觉改版仍受原样迁移、行为保护与整站换栈授权限制。
 
-**独立新模板例外**：用户明确要求保留旧模板、另做一套 Fuyun UI（fuyun-ui）新模板或重新设计时，按 `frontend-stack.md` 区分业务与视觉依据。旧模板只提供功能、接口、字段、权限和业务结果；新模板的布局、样式、展示组件按 fuyun-ui 参考设计，不照搬旧页面排法。可在已授权范围建立隔离的新组件/样式和切换入口，旧模板保持独立；上表“不并存第二套组件库”不阻止这项明确要求。普通已有页面只说“参考 fuyun-ui”仍按下节保留原配色、字体、图标，不默认换视觉或另起模板。
+**独立新模板例外**：用户明确要求保留旧模板、从零另做一套全新前端模板（且未指定非 React 框架或其他视觉体系）时，同样**强制以 fuyun-ui（Fuyun UI）脚手架模板起步并复用其现成外壳与组件**，按 `frontend-stack.md` 区分业务与视觉依据。旧模板只提供功能、接口、字段、权限和业务结果；新模板的布局、样式、展示组件直接复用 fuyun-ui 现成组件组合，不照搬旧页面排法、也不从空白页面手搓 UI。可在已授权范围建立隔离的新组件/样式和切换入口，旧模板保持独立；上表“不并存第二套组件库”不阻止这项明确要求。普通已有页面只说“参考 fuyun-ui”仍按下节保留原配色、字体、图标，不默认换视觉或另起模板。
 
 **模板先交样子，再接功能**：新建模板沿用 `frontend-stack.md` 的视觉阶段与后续业务接入阶段；先把布局、组件和本地交互做成浏览器可看的页面，明确示例数据/未接功能。未进入业务阶段时不展开全站接口接入或用 CRUD 缺失反复打断外观工作；不能边写样子边批量接业务。用户另有明确顺序则服从，已有页面小改不拆掉原功能。
 
@@ -36,16 +36,17 @@ Card / Tag / DataTable / Sheet → 当前项目已有等价组件或最小适配
 
 ## 用 fuyun-ui 起脚手架
 
-1. **固定来源与鉴权拉取**：克隆私有仓并立即记录提交 SHA；通过已登录 `fuyunnat` 权限的 `gh repo clone fuyunnat/fuyun-ui`（或带凭据的 `git clone https://github.com/fuyunnat/fuyun-ui.git`）获取 `main` 后，把完整 SHA 记入 `工作流程.md`；`main` 会继续变化，后续以已记录的 SHA 和本地源码为准，不在每次任务中自动拉取更新。不使用 npm 上的任何同名包。若当前环境未登录 GitHub 导致无法拉取私有仓，如实提示用户授权或提供本地源码，不静默退回空白 Vite 模板冒充。
-2. **落到目标位置**：复制源码到新前端目录且不带上游 `.git`；在当前项目根内按已有命名习惯（如 `web/`、`frontend/`）落盘，目标目录已存在且非空时停止，不覆盖。
-3. **保持原样技术栈**：沿用 TypeScript、Tailwind CSS 4 与内置双图标；保留 Radix、`knowns` 原语、内置双图标体系（`AppIcon` / `pulsoicon-react` / `@coolicons/react`）、`cn`、目录分层和样式组织。不转 JavaScript、不把图标换成 Morphicons、不重新 `shadcn init`、不升级依赖大版本。此为对 `frontend-stack.md` 中 JS/JSX 与 Morphicons 默认的明确例外。
-4. **保留骨架，裁剪演示**：
-   - 保留：`src/components/`（`ui/`、`ui/knowns/`、`ui/data-table/`、`layout/`、`icons/`、`charts/`）、`src/context/AppearanceContext.tsx`、`src/lib/`、`src/types/`、`src/index.css`、`src/appearance-palettes.css`、`ToastProvider`、外壳布局（`Sidebar`、`Header`、`CommandPalette`、`AppearancePopover`、`PageSkeleton`、`ErrorBoundary`）以及 `public/licenses/pulsoicon.txt` 许可证文件。
-   - 按业务需要删除或替换：`src/data/`（`mockData.ts`、`platformModulesData.ts`）和 `src/pages/` 下的虚拟运营看板、账单用量、工单文档等演示页与演示登录（`DEMO_PASSWORD` / `fuyun-ui-demo-session`）；删页面时同步清理对应演示数据文件与 `App.tsx` 中的未用路由，确认零悬空导入。
+1. **拉取锁版**：锁提交 SHA；通过已登录 `fuyunnat` 权限的 `gh repo clone fuyunnat/fuyun-ui`（或带凭据的 `git clone https://github.com/fuyunnat/fuyun-ui.git`）获取 `main` 后立即记录提交 SHA 到 `工作流程.md`；`main` 会继续变化，后续以已记录的 SHA 和本地源码为准，不在每次任务中自动拉取更新。不使用 npm 上的任何同名包。若当前环境未登录 GitHub 导致无法拉取私有仓，如实提示用户授权或提供本地源码，不静默退回空白 Vite 模板冒充。
+2. **落盘**：去上游 `.git`；在当前项目根内按已有命名习惯（如 `web/`、`frontend/`）复制源码，目标目录已存在且非空时停止，不覆盖。
+3. **保原栈**：留 TS 与双图标；保留 TypeScript、Tailwind CSS 4、Radix、`knowns` 原语、内置双图标体系（`AppIcon` / `pulsoicon-react` / `@coolicons/react`）、`cn`、目录分层和样式组织。不转 JavaScript、不把图标换成 Morphicons、不重新 `shadcn init`、不升级依赖大版本。此为对 `frontend-stack.md` 中 JS/JSX 与 Morphicons 默认的明确例外。
+4. **原位改现成母版与组件，禁删空手搓 UI**：
+   - 完整保留组件底座：`src/components/`（`ui/`、`ui/knowns/`、`ui/data-table/`、`layout/`、`icons/`、`charts/`）、`src/context/AppearanceContext.tsx`、`src/lib/`、`src/types/`、`src/index.css`、`src/appearance-palettes.css`、`ToastProvider`、外壳布局（`Sidebar`、`Header`、`CommandPalette`、`AppearancePopover`、`PageSkeleton`、`ErrorBoundary`）以及 `public/licenses/pulsoicon.txt` 许可证文件。
+   - **优先原位改造现成页面母版，严禁一上来删光 `src/pages/` 后自作聪明手搓 `div` / 裸 `table` / 简陋弹窗**：模板已经做好全套生产级母版页与高阶控件，写业务页面必须直接拿对应母版改字段、改列定义、接接口——登录页直接原位改造 `LoginPage.tsx`（含 `LoginDynamicBackground.tsx`，仅把演示登录 `DEMO_PASSWORD` / `fuyun-ui-demo-session` 替换为真实后端登录接口，禁删掉现成登录页去手写简陋登录框）；概览与实时监控页直接复用改造 `OverviewPage.tsx`、`AnalyticsPage.tsx`、`pages/boards/*`、`pages/live/*` 与 `components/charts/*`（`AreaTrendChart`、`DonutChart`、`MultiSeriesChart`、`Sparkline`）及 `AnimatedNumber`；账号/用户/订单/流水等列表管理页直接复用改造 `UsersPage.tsx`、`OrdersPage.tsx`、`UsagePage.tsx` 与现成 `DataTable`（已内置搜索、筛选、排序、分页、勾选、右侧固定操作列与 CSV 导出）及右侧详情抽屉 `Sheet`（参考 `InvoiceDetailSheet.tsx` / `TicketDetailSheet.tsx` / `DocReaderSheet.tsx`）；系统设置、个人中心与功能开关页直接复用改造 `SettingsPage.tsx`、`AccountPage.tsx`、`PlatformModulePage.tsx`。
+   - **先完成业务页改造，再清理多余演示项**：业务页面基于现成母版与组件落地后，再按实际需要移除未用到的多余演示页路由及 `src/data/`（`mockData.ts`、`platformModulesData.ts`）模拟数据，同步清理 `App.tsx` 中的未用导入，确认零悬空引用。
    - 品牌：替换 Fuyun UI 默认名称、`FuyunMark`、`index.html` 标题、本地存储键前缀和 `README.md` 为当前目标业务项目。
-5. **接入真实数据**：新建数据服务层替换静态 `mockData`；登录认证、权限、支付等必须走真实后端，严禁把前端演示登录当成生产鉴权。
-6. **按部署方式调整**：核对路由、Vite `base` 与静态挂载；需要子路径部署、反代或 SEO 时按项目实际配置调整并验证。
-7. **验证**：跑通安装、类型检查、测试与构建后真机看页面；执行 `npm ci`、`npm run typecheck`、`npm test`、`npm run build` 全部通过，再在真实浏览器检查代表页的桌面/手机视口、深色/浅色主题与关键交互。构建通过不等于视觉验收。若是另起一套新前端、保留旧前端，同时遵守 `parallel-template-development.md`：视觉阶段先验外观和本地交互，业务接入阶段再对照旧模板补齐真实功能。
+5. **接真数据**：替 `mockData`；新建目标项目自己的数据服务层，登录认证、权限、支付等必须走真实后端，严禁把前端演示登录当成生产鉴权。
+6. **部署**：核路由与 `base`；核对 Vite `base` 与后端静态挂载，需要子路径部署、反代或 SEO 时按项目实际配置调整并验证。
+7. **验证**：构建通过后真机验页；执行 `npm ci`、`npm run typecheck`、`npm test`、`npm run build` 全部通过，再在真实浏览器检查代表页的桌面/手机视口、深色/浅色主题与关键交互。构建通过不等于视觉验收。若是另起一套新前端、保留旧前端，同时遵守 `parallel-template-development.md`：视觉阶段先验外观和本地交互，业务接入阶段再对照旧模板补齐真实功能。
 
 ## 上游更新：只在明确要求时同步
 
@@ -70,9 +71,9 @@ Card / Tag / DataTable / Sheet → 当前项目已有等价组件或最小适配
 - 动效统一走 `--kn-ease-out`（`cubic-bezier(0.22, 1, 0.36, 1)`，常规 `120ms–280ms`），尊重减少动态效果偏好。
 - 状态与反馈统一复用 `StatusDot`、`Tag`、`Badge` 与 `ToastProvider`（或 `sonner`），hover、focus-visible、disabled、loading、empty、error 与 `PageSkeleton` / `ErrorBoundary` 状态完整。
 
-**组件与图标复用**
+**组件与图标强制复用（禁重复造轮子手搓 UI）**
 
-- 优先复用现成组件：基础组件在 `src/components/ui/`，高阶交互原语在 `src/components/ui/knowns/`（`tabs`、`combobox`、`menu`、`dialog`、`tooltip`、`segmented-control`、`animated-number` 等），表格统一用 `src/components/ui/data-table/`（支持搜索、排序、分页、右侧固定操作列 `data-pinned="right"` 与 CSV 导出），图表用 `src/components/charts/`。
+- **有现成组件一律直接组合复用，严禁手搓原生替代品**：基础组件在 `src/components/ui/`，高阶交互原语在 `src/components/ui/knowns/`（`tabs`、`combobox`、`menu`、`dialog`、`tooltip`、`segmented-control`、`animated-number`、`status-dot`、`tag` 等），表格统一用 `src/components/ui/data-table/`（支持搜索、排序、分页、右侧固定操作列 `data-pinned="right"` 与 CSV 导出），详情侧滑统一用 `Sheet`，图表统一用 `src/components/charts/`；**严禁绕开这些现成组件去手搓裸 `<table>`、自写粗糙遮罩弹窗、手拼简陋筛选栏或另造一套私有控件类名**，只有模板确实不存在的业务专属视图才基于现有基础原语与语义变量扩展。
 - 图标统一通过 `AppIcon`（`iconRegistry.ts` 语义图标映射，底层支持 `@coolicons/react` 与 Geist 双引擎切换）及 `pulsoicon-react`、`BrandLogo` 渲染，不混塞杂乱手绘 SVG 或另装无关图标库。
 
 已有前端吸收这些做法时，只在授权范围内用该项目自己的组件和令牌实现等价效果，不引入 fuyun-ui 依赖、不复制其样式文件，也不因此整站换风格。

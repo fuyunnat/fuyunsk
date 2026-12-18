@@ -749,3 +749,26 @@ test('二十四轮升级：所有程序必带版本号（缺补 1.0.0、有则�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('程序必带版本号（缺补 `1.0.0`、有则顺延递增）'), '精简摘要必须保留程序版本号核心规范');
 });
+
+test('二十五轮升级：从零写前端强制复用 fuyun-ui 模板与现成组件、严禁手搓 UI 全入口贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal.trim()) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal.trim())}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /从零前端必用fuyun-ui禁手搓/);
+  assert.match(freshEntry, /无前端用 fuyun-ui（从零必用模板组件禁手搓）/);
+  assert.match(freshQuick, /从零写前端必复用 fuyun-ui 现成模板与组件禁手搓 UI/);
+  assert.match(read('references/source-policy.md'), /二十五轮「从零写前端强制使用 `fuyun-ui` 脚手架模板与现成组件，严禁手搓 UI」全入口收口（2026-12-18）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('原位改现成母版与组件，禁删空手搓 UI'), '精简摘要必须直接提示原位改造现成母版与组件禁手搓 UI');
+});

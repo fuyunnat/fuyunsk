@@ -79,9 +79,9 @@ https://github.com/fuyunnat/fuyunsk
 
 ## 前端：选型清晰 + 拒绝 AI 塑料感
 
-- **项目还没有前端**：默认用 [fuyun-ui（Fuyun UI）](https://github.com/fuyunnat/fuyun-ui) 起步，自带侧栏工作台、增强数据表格、6 套外观色板与紧凑密度系统，保留其内置双图标引擎，AI 会把演示内容替换成你的真实业务。
+- **从零写前端（项目还没有前端，或明确要求从零另做一套全新模板）**：**强制直接用 [fuyun-ui（Fuyun UI）](https://github.com/fuyunnat/fuyun-ui) 脚手架模板起步**，直接复用模板里已经做好的工作台外壳、登录页、增强 `DataTable` 数据表格、详情抽屉、`knowns` 交互组件、图表看板、6 套外观色板与内置双图标引擎来拼装真实业务，**严禁 AI 起空白工程自作聪明手搓粗糙 UI**。
 - **项目已经有前端**：严格沿用原项目的框架、配色、字体和图标，不强行换栈，并主动精简页面上重复空洞的套话文字。
-- **从零做独立新设计**：默认使用 **shadcn/ui + Tailwind CSS**，图标统一接入 [Morphicons](https://www.morphicons.com/)；如果是新模板开发，默认**先完成外观与本地可点预览，确认顺眼后再接真实接口**。
+- **指定其他框架或已有非 fuyun-ui 项目扩展新页面**：默认使用 **shadcn/ui + Tailwind CSS**（Vue 项目对应 `shadcn-vue + Tailwind CSS`），无成套图标时统一接入 [Morphicons](https://www.morphicons.com/)；如果是新模板开发，默认**先完成外观与本地可点预览，确认顺眼后再接真实接口**。
 - **内置高质感量化标尺**：新页面与界面精修默认采用三层微差底色代替厚灰框重阴影、遵守 `外圆角 = 内圆角 + 内边距` 同心圆角公式、85%–90% 中性色配单屏唯一实心主按钮、金额与表格数值开启 `tabular-nums` 等宽防抖、按钮按压与浮层进出采用快入稳停缓动曲线，并在桌面与手机双视口实测检查。详见 [fuyun-ui 脚手架](skills/production-engineering/references/fuyun-ui-scaffold.md)、[前端选型](skills/production-engineering/references/frontend-stack.md)、[界面质量](skills/production-engineering/references/frontend-interface-quality.md) 与 [设计智能](skills/production-engineering/references/frontend-design-intelligence.md)。
 
 ---

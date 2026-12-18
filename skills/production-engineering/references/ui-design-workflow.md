@@ -18,7 +18,7 @@
 
 ### React / React 兼容宿主
 
-新设计且没有相反要求时使用 shadcn/ui + Tailwind CSS。开始前先读取真实的 `components.json`、`package.json`、lockfile、Tailwind 配置/入口样式、别名和已有 `components/ui`；不要凭记忆猜版本或组件 API。
+从零写前端（无前端项目起前端、新建独立前端工程或另起一套全新 React 模板）时，**必须直接按 `fuyun-ui-scaffold.md` 拉取 `fuyunnat/fuyun-ui` 脚手架模板并原位复用其现成外壳、母版页、`DataTable`、`knowns` 与 `charts` 组件，严禁起空白工程自作聪明手搓 UI**。在已有非 `fuyun-ui` 的 React 项目中做新设计且没有相反要求时，使用 shadcn/ui + Tailwind CSS。开始前先读取真实的 `components.json`、`package.json`、lockfile、Tailwind 配置/入口样式、别名和已有 `components/ui`；不要凭记忆猜版本或组件 API。
 
 如果项目已经具备 shadcn CLI 且当前环境允许无副作用读取，可用 `shadcn info --json` 获取框架、Tailwind、alias、base、图标库和已安装组件。需要组件前先查项目已有实现、官方文档/registry 或 CLI 的 docs/search/view 能力，再决定是否 `add`；只添加当前功能需要的组件，不整库下载，不覆盖已定制组件。已有 `components.json` 时不得为了省事重新 `init`；任何会覆盖组件的参数都必须先审查差异和恢复点。
 
@@ -82,7 +82,7 @@ Brief 的作用是约束决策，不是再写一篇报告。目标明确后直�
 
 ## 六、组件优先组合，不重新造基础控件
 
-先复用项目已有 Button、Input、Select、Table、Dialog、Drawer、Tabs、Form、Tooltip、Dropdown、Pagination、Skeleton、Toast 等基础组件及其 variant；缺少时优先从当前 shadcn/shadcn-vue registry 或项目认可的 registry 查找。已有组件能通过组合解决时，不重新造一套视觉近似但 API 不一致的控件。
+先复用项目已有 Button、Input、Select、Table、Dialog、Drawer、Tabs、Form、Tooltip、Dropdown、Pagination、Skeleton、Toast 等基础组件及其 variant（在 `fuyun-ui` 项目中强制统一用 `DataTable` 与 `knowns/*`、`charts/*`、`Sheet` 及现成页面母版）；缺少时优先从当前 shadcn/shadcn-vue registry 或项目认可的 registry 查找。已有组件能通过组合解决时，**严禁自作聪明绕开现成组件去手搓裸 `<table>`、简陋弹窗或视觉近似但 API 不一致的私有控件**。
 
 页面层负责信息架构和业务组合；请求、状态、校验、格式化、权限、数据转换按职责分离。Design System 组件只处理共享视觉与交互契约，不把业务逻辑塞进 `components/ui`。修改共享 UI 基础前检查主要使用方，并验证旧页面。
 

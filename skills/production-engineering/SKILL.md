@@ -29,7 +29,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | QA/收尾 | `verification-report.md`；复杂/高风险读 `qa-acceptance.md` |
 | 规划/二开/配置/代码 | `planning-persistence.md`、`parallel-template-development.md`、`configuration-localization.md`、`code-craft.md`、`observability-debugging.md` |
 | 前端/后台 | 第九章、`frontend-stack.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`；无前端`fuyun-ui-scaffold.md` |
-| UI视觉/太大占屏/跑版 | `frontend-design-intelligence.md`、`ui-visual-verification.md` |
+| UI视觉/太大占屏 | `frontend-design-intelligence.md`、`ui-visual-verification.md` |
 | 进度面板 | `workflow-progress-panel.md`按需启动 |
 | 二开上游同步 | `upstream-sync.md` |
 | SEO/收录 | `seo-engineering.md` |
@@ -45,7 +45,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 - 八荣八耻、第一性原理、最小改动；原稿不改，例外见 `references/source-policy.md`
 - 高风险：不清库、不重建现有数据库；查隐式迁移，恢复代码不滚数据，见 `database-upgrade-safety.md`
 - 旧接口、数据、配置、客户端先兼容，验证后淘汰；插拔模块禁千行泥球/空壳（300/400/600、函数 80），防卡顿见 `performance-baseline.md`
-- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 fuyun-ui；新设计用 shadcn/ui + Tailwind CSS、Morphicons；原貌优先，UI验收
-- 程序版本号缺补`1.0.0`有则顺延；不盲试叠补丁；新项目必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁丑控件/口语/二进制/合主线/强推/删远端/部署
+- 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 fuyun-ui（从零必用模板组件禁手搓）；其他用 shadcn/ui + Tailwind CSS、Morphicons
+- 程序版本号缺补`1.0.0`有则顺延；禁盲试；新项目必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁丑控件/口语/二进制/合主线/强推/删远端/部署
 
 不因新对话续旧活。业务任务跑业务项目测试，不跑技能自检；无法验就报

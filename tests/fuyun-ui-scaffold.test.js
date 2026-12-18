@@ -84,3 +84,23 @@ test('明确授权的独立新模板是已有前端不并存默认的例外', ()
   assert.ok(/旧模板|原模板|旧前端/.test(independent) && /保留|隔离|不动|不改/.test(independent), '旧模板应保留');
   assert.ok(scaffold.includes('不并存第二套组件库'), '普通已有前端参考的默认保护继续保留');
 });
+
+test('从零写前端强制使用 fuyun-ui 模板与内置成品组件及母版页，严禁删空或起空白工程手搓 UI', () => {
+  const scaffold = read('references/fuyun-ui-scaffold.md');
+  for (const s of [
+    '强制用 fuyun-ui 当脚手架模板起前端',
+    '严禁一上来删光 `src/pages/`',
+    '`LoginPage.tsx`',
+    '`OverviewPage.tsx`',
+    '`UsersPage.tsx`',
+    '`SettingsPage.tsx`',
+    '`DataTable`',
+    '`Sheet`',
+    '严禁绕开这些现成组件去手搓裸 `<table>`',
+  ]) {
+    assert.ok(scaffold.includes(s), `脚手架规范缺少现成母版/组件强制复用要求：${s}`);
+  }
+  const stack = read('references/frontend-stack.md');
+  assert.match(stack, /从零写前端一律强制用该模板起步，严禁自作聪明起空白项目手搓 UI/);
+  assert.match(read('references/ui-design-workflow.md'), /严禁起空白工程自作聪明手搓 UI/);
+});
