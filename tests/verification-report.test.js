@@ -70,7 +70,7 @@ test('入口统一工作流程触发条件，并把已有前端视觉优先级�
     assert.match(body, /交接/);
     assert.match(body, /已有清单/);
   }
-  assert.match(entry, /已有前端先沿用原框架、配色、字体、图标；无前端用 mc-ui/);
+  assert.match(entry, /已有前端先沿用原框架、配色、字体、图标；无前端用 fuyun-ui/);
   assert.match(quick, /改页面\/样式：打开真实路由看桌面\/手机布局、配色、字体、图标/);
   assert.match(taskCard, /视觉基线来源|交接摘要/);
 });

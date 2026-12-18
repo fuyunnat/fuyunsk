@@ -27,7 +27,7 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 | 后台可调业务参数/配置化 | 十五及实现/验证；`configuration-localization.md` |
 | 打包/发布产物 | `release-packaging.md` |
 | 对接/长任务反馈 | `delivery-feedback.md` |
-| 前端与后台 | 六/七/九/二十；页面加载 `frontend-delivery-loop.md`；`frontend-stack.md`、无前端/参考 mc-ui 用 `mc-ui-scaffold.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`、配置 |
+| 前端与后台 | 六/七/九/二十；页面加载 `frontend-delivery-loop.md`；`frontend-stack.md`、无前端/参考 fuyun-ui 用 `fuyun-ui-scaffold.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`、配置 |
 | 前端交付 | 前端/接口/验证/Git；`frontend-delivery-loop.md` |
 | 视觉设计 | 前端/验证；`frontend-design-intelligence.md` |
 | UI视觉验证 | 前端/验证；`ui-visual-verification.md` |

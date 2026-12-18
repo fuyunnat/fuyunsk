@@ -40,7 +40,7 @@ test('QA 从真实只读和验证 CLI 完整读取验收及报告专项，不隐
       assert.ok(!out.topics.includes(topic), `${stage} QA 不隐式扩大到 ${topic}`);
     }
     for (const file of ['git-team-delivery.md', 'content-writing-quality.md', 'ui-design-workflow.md',
-      'frontend-design-intelligence.md', 'mc-ui-scaffold.md']) {
+      'frontend-design-intelligence.md', 'fuyun-ui-scaffold.md']) {
       assert.ok(!out.references.some(entry => entry.file === file), `${stage} QA 不隐式加载 ${file}`);
     }
   }

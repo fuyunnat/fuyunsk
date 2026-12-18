@@ -52,7 +52,7 @@ test('批量读取默认输出防截断精简摘要且保留用户全部专项�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `默认摘要应低于单次工具截断上限 45KB，实际 ${Buffer.byteLength(compact.stdout)}`);
   assert.match(compact.stdout, /精简批量摘要/);
-  for (const key of ['shadcn/ui', 'mc-ui', 'Morphicons', '文字只在需要的地方出现', 'log/', '以下注释禁止滥用：']) {
+  for (const key of ['shadcn/ui', 'fuyun-ui', 'Morphicons', '文字只在需要的地方出现', 'log/', '以下注释禁止滥用：']) {
     assert.ok(compact.stdout.includes(key), `精简摘要不得漏掉关键要求或否定引导句：${key}`);
   }
   for (const line of compact.stdout.split('\n')) {
@@ -709,4 +709,17 @@ test('二十二轮升级：新增/修复结尾必附可复制转发的大白话�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('新增或修复结尾附可直接转发的大白话更新说明'), '精简摘要必须保留结尾转发版大白话更新说明要求');
+});
+
+test('二十三轮升级：无前端默认脚手架全面切换为自有私有仓库 fuyunnat/fuyun-ui 全链路贯通', () => {
+  const freshEntry = read('SKILL.md');
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.match(freshEntry, /无前端`fuyun-ui-scaffold\.md`/);
+  assert.match(freshEntry, /无前端用 fuyun-ui/);
+  assert.doesNotMatch(freshEntry, /mc-ui/);
+  assert.match(readme, /https:\/\/github\.com\/fuyunnat\/fuyun-ui/);
+  assert.doesNotMatch(readme, /MoeAgent\/mc-ui/);
+  assert.ok(!fs.existsSync(path.join(skill, 'references/mc-ui-scaffold.md')), '旧 mc-ui-scaffold.md 应已移除');
+  assert.ok(fs.existsSync(path.join(skill, 'references/fuyun-ui-scaffold.md')), '新 fuyun-ui-scaffold.md 应存在');
 });

@@ -10,7 +10,7 @@
 
 - **口语直达，不甩技术锅**：直接说“登录按钮没反应”“这里报错了”“这个后台太丑了”“手机上乱了”“别写死”，AI 自己查源码与调用链，不会问你“用什么状态库、拆几个组件”这种技术题。
 - **三档轻重自动分流**：问问题直接答；改 1–5 个关联文件或修报错走轻量直通闭环，不乱塞流程文件、不自动弹窗打扰；跨模块大改、多天续作或动数据库时自动开启完整清单护航。
-- **高质感前端工艺（去 AI 塑料感）**：内置微差底色分层、同心圆角公式、90% 中性色配单一主操作焦点、`tabular-nums` 等宽数字防抖、快入稳停微交互缓动与移动端防崩版栅格；禁用原生丑日期/弹窗控件，页面文案沿用产品正式用词（禁把聊天口头话写上界面），表格操作列自动收纳防换行撑爆；无前端默认用 `mc-ui` 起步，新设计默认 `shadcn/ui + Tailwind CSS`。
+- **高质感前端工艺（去 AI 塑料感）**：内置微差底色分层、同心圆角公式、90% 中性色配单一主操作焦点、`tabular-nums` 等宽数字防抖、快入稳停微交互缓动与移动端防崩版栅格；禁用原生丑日期/弹窗控件，页面文案沿用产品正式用词（禁把聊天口头话写上界面），表格操作列自动收纳防换行撑爆；无前端默认用 `fuyun-ui` 起步，新设计默认 `shadcn/ui + Tailwind CSS`。
 - **实战防坑护栏（来自真实业务踩坑提炼）**：耗时批处理强制脱离请求上下文走服务端独立后台任务（刷新网页不断连，实时展示进度、成功率/失败率等核心比率与号码明细，防 `2/0` 分母错乱，暂停后再继续实事求是不重置累计统计）；批量导入单条瑕疵不连坐卡死整批并配套同格式纯净导出；主列表删除必弹二次确认且一并清掉关联残影；跨模块统计必核写入端真实枚举防静默查空；主账号与客服/子账号数据隔离又联动；千号常驻并发防单连接写锁与全表解密；上线公测前主动做全路由鉴权与防越权安全扫盲。
 - **三层“后悔药”与交付纪律**：严禁清库或删库重建；严禁误提交根目录无后缀编译二进制；发布压缩包默认平铺打包解压即用、不套多余外层目录；本地启动先读启动脚本挂载原有数据并主动告知测试登录口令；多文件改动前按项目状态留还原点（干净 Git 记 `HEAD`、有未提交代码只记本轮改动文件、无 Git 自动备份目标文件），说一句“改坏了回退”即可恢复。
 - **真测交付，五句大白话交账**：不只报“构建通过”，而是亲自跑页面或接口验证原问题和关联老功能，最后固定汇报 **做了啥、没做完啥、怎么测的、没测啥、缺啥**。
@@ -79,10 +79,10 @@ https://github.com/fuyunnat/fuyunsk
 
 ## 前端：选型清晰 + 拒绝 AI 塑料感
 
-- **项目还没有前端**：默认用 [mc-ui（梦创 UI）](https://github.com/MoeAgent/mc-ui) 起步，自带侧栏工作台、数据表格与深浅分层主题，保留其自带的 Lucide 图标，AI 会把演示内容替换成你的真实业务。
+- **项目还没有前端**：默认用 [fuyun-ui（Fuyun UI）](https://github.com/fuyunnat/fuyun-ui) 起步，自带侧栏工作台、增强数据表格、6 套外观色板与紧凑密度系统，保留其内置双图标引擎，AI 会把演示内容替换成你的真实业务。
 - **项目已经有前端**：严格沿用原项目的框架、配色、字体和图标，不强行换栈，并主动精简页面上重复空洞的套话文字。
 - **从零做独立新设计**：默认使用 **shadcn/ui + Tailwind CSS**，图标统一接入 [Morphicons](https://www.morphicons.com/)；如果是新模板开发，默认**先完成外观与本地可点预览，确认顺眼后再接真实接口**。
-- **内置高质感量化标尺**：新页面与界面精修默认采用三层微差底色代替厚灰框重阴影、遵守 `外圆角 = 内圆角 + 内边距` 同心圆角公式、85%–90% 中性色配单屏唯一实心主按钮、金额与表格数值开启 `tabular-nums` 等宽防抖、按钮按压与浮层进出采用快入稳停缓动曲线，并在桌面与手机双视口实测检查。详见 [mc-ui 脚手架](skills/production-engineering/references/mc-ui-scaffold.md)、[前端选型](skills/production-engineering/references/frontend-stack.md)、[界面质量](skills/production-engineering/references/frontend-interface-quality.md) 与 [设计智能](skills/production-engineering/references/frontend-design-intelligence.md)。
+- **内置高质感量化标尺**：新页面与界面精修默认采用三层微差底色代替厚灰框重阴影、遵守 `外圆角 = 内圆角 + 内边距` 同心圆角公式、85%–90% 中性色配单屏唯一实心主按钮、金额与表格数值开启 `tabular-nums` 等宽防抖、按钮按压与浮层进出采用快入稳停缓动曲线，并在桌面与手机双视口实测检查。详见 [fuyun-ui 脚手架](skills/production-engineering/references/fuyun-ui-scaffold.md)、[前端选型](skills/production-engineering/references/frontend-stack.md)、[界面质量](skills/production-engineering/references/frontend-interface-quality.md) 与 [设计智能](skills/production-engineering/references/frontend-design-intelligence.md)。
 
 ---
 

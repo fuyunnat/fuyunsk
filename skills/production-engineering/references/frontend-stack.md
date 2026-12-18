@@ -14,7 +14,7 @@
 
 用户明确要“独立新模板”“保留旧模板，重新设计一套”或指定新视觉体系时，旧系统只作为功能、接口、字段、权限、金额、数据和业务结果依据；新模板的布局、信息层级、样式和展示组件按用户指定的设计参考重做。不能把“已有源码”误判为必须保留旧视觉，也不能照搬旧表格、表单分组和页面排法，仅换颜色/圆角或包一层新组件就称完成新模板。可复用原请求、状态和校验逻辑，不因换视觉重写业务。
 
-采用MC-UI等明确参考时，先看其真实页面与组件，使用其设计语言和合适的组件组织方式；原品牌及明确要求保留的内容照常保护。旧模板独立保留，新旧样式隔离，按已授权方案切换；功能对照旧业务，视觉对照新设计，分别验收。默认的原配色/字体/图标保护和“不并存第二套组件库”不覆盖这类明确授权；普通“在原前端参考MC-UI”仍保留原项目视觉，原样迁移仍以原界面为准。
+采用 Fuyun UI（fuyun-ui）等明确参考时，先看其真实页面与组件，使用其设计语言和合适的组件组织方式；原品牌及明确要求保留的内容照常保护。旧模板独立保留，新旧样式隔离，按已授权方案切换；功能对照旧业务，视觉对照新设计，分别验收。默认的原配色/字体/图标保护和“不并存第二套组件库”不覆盖这类明确授权；普通“在原前端参考 fuyun-ui”仍保留原项目视觉，原样迁移仍以原界面为准。
 
 **新模板默认先视觉，后接功能。** 视觉阶段先完成当前范围的布局、主题、组件和本地交互。有用户认可且可安全运行的完整模板时，先原样运行并复用其布局与组件。先验代表页，再扩展同类页面。给用户可打开的预览地址和能点的路径。示例数据及未接功能要标注，演示不可冒充真实业务通过。视觉阶段只核对当前页面的结构和必要状态。
 
@@ -36,9 +36,9 @@
 
 新建前端页面、后台管理、配置页、用户端、独立工具和营销页面，且属于新设计、没有相反明确要求时，统一使用 **shadcn/ui + Tailwind CSS**。不再默认选择 Vue、Ant Design Vue、Pinia 或 Vue Router，也不另起第二套组件库。已有兼容的 React 项目沿用其框架、构建、路由和目录，不因本规则强行换成 Vite。
 
-**没有前端的项目用 mc-ui 当脚手架**（2026-10-13 用户要求）：项目里还没有任何前端时，按 `mc-ui-scaffold.md` 从 [MoeAgent/mc-ui](https://github.com/MoeAgent/mc-ui) 起前端，保持其 React + Vite + TypeScript + Lucide 原样，不转 JavaScript、不换 Morphicons。来源提交要锁定并记录，后续不自动追踪 `main`。**已有前端且不是 mc-ui 时继续沿用该项目自己的框架、组件和视觉**，mc-ui 只作为设计基线参考，不引入、不并存；参考布局和交互时先做原项目 token 映射，不能把 mc-ui 配色直接套过去。
+**没有前端的项目用 fuyun-ui 当脚手架**（2026-12-18 用户授权更新）：项目里还没有任何前端时，按 `fuyun-ui-scaffold.md` 从 [fuyunnat/fuyun-ui](https://github.com/fuyunnat/fuyun-ui) 起前端，保持其 React + Vite + TypeScript + 内置图标体系（`AppIcon` / `pulsoicon-react` / `@coolicons/react`）原样，不转 JavaScript、不换 Morphicons。来源提交要锁定并记录，后续不自动追踪 `main`。**已有前端且不是 fuyun-ui 时继续沿用该项目自己的框架、组件和视觉**，fuyun-ui 只作为设计基线参考，不引入、不并存；参考布局和交互时先做原项目 token 映射，不能把 fuyun-ui 配色直接套过去。
 
-原稿的 Vue 3 + Vite + Ant Design Vue 与普通 .vue/.js 选型、Pinia/Vue Router 默认值、仅后台适用的默认栈，以及 Ant Design Vue 的默认安装例外，不再作为无明确指定的新设计选型依据。代码语言仍沿用现有项目；用户明确不要 mc-ui、另行从零新建 shadcn 项目时，无明确要求使用 JavaScript / JSX，shadcn 的 `components.json` 可设置 `tsx: false`，不因官方示例使用 TypeScript 就擅自转换项目。
+原稿的 Vue 3 + Vite + Ant Design Vue 与普通 .vue/.js 选型、Pinia/Vue Router 默认值、仅后台适用的默认栈，以及 Ant Design Vue 的默认安装例外，不再作为无明确指定的新设计选型依据。代码语言仍沿用现有项目；用户明确不要 fuyun-ui、另行从零新建 shadcn 项目时，无明确要求使用 JavaScript / JSX，shadcn 的 `components.json` 可设置 `tsx: false`，不因官方示例使用 TypeScript 就擅自转换项目。
 
 ## 框架选择与 Design System 分离
 
@@ -74,7 +74,7 @@
 
 ## 图标统一使用 Morphicons
 
-例外：基于 mc-ui 脚手架或已在使用 mc-ui 的项目沿用其 `lucide-react` 图标，不改成 Morphicons。已有非 mc-ui 前端如果已经有成套且协调的图标系统，优先沿用项目自己的图标；只有项目没有统一图标系统，或用户明确要求替换时，才通过 [Morphicons 官网](https://www.morphicons.com/) 对应方案接入，包括导航、按钮、表格操作、表单、状态提示及组件内的箭头、勾选、关闭图标。不是仅在 README 写个链接，也不能保留新组件的另一套默认图标渲染就声称已经接入。
+例外：基于 fuyun-ui 脚手架或已在使用 fuyun-ui 的项目沿用其内置图标体系（`AppIcon` / `pulsoicon-react` / `@coolicons/react`），不改成 Morphicons。已有非 fuyun-ui 前端如果已经有成套且协调的图标系统，优先沿用项目自己的图标；只有项目没有统一图标系统，或用户明确要求替换时，才通过 [Morphicons 官网](https://www.morphicons.com/) 对应方案接入，包括导航、按钮、表格操作、表单、状态提示及组件内的箭头、勾选、关闭图标。不是仅在 README 写个链接，也不能保留新组件的另一套默认图标渲染就声称已经接入。
 
 **先区分图标数据与渲染库。** 官网将 Morphicons 定义为描边 SVG 的渲染与变形方案，不是独立的全量图标素材库。官方包名是 `morphicons`；图形可来自官网示例采用的 Lucide、Tabler、Heroicons 等兼容数据，或项目已有且获得许可的描边路径。允许使用这些图形数据，不等于允许绕过 Morphicons 另起一套渲染方案。不得虚构 Morphicons 专属图标名称、包、CDN 或接口。
 
