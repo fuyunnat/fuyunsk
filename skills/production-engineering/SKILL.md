@@ -38,7 +38,7 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 | Git/回滚 | 原文第四章、`git-team-delivery.md`、`release-packaging.md` |
 | 后端/接口 | `references/routing.md`、`observability-debugging.md` |
 
-读：`node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`（默认精简摘要/`--full`）；无Node读文件。
+读：`node <目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口`（默认精简摘要/`--full`）；无Node直读。
 
 ## 保护
 
@@ -46,6 +46,6 @@ description: "实现/修复/调试/UI/SEO/Git/数据库/部署/打包/迁移/规
 - 高风险：不清库、不重建现有数据库；查隐式迁移，恢复代码不滚数据，见 `database-upgrade-safety.md`
 - 旧接口、数据、配置、客户端先兼容，验证后淘汰；插拔模块禁千行泥球/空壳（300/400/600、函数 80），防卡顿见 `performance-baseline.md`
 - 默认：已有前端先沿用原框架、配色、字体、图标；无前端用 fuyun-ui；新设计用 shadcn/ui + Tailwind CSS、Morphicons；原貌优先，UI验收
-- 不盲试、不叠补丁；新项目必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁原生丑控件/口头话/入库二进制/自动合主线/强推/删远端/部署
+- 程序版本号缺补`1.0.0`有则顺延；不盲试叠补丁；新项目必落 `log/` 脱敏日志禁黑盒；批处理走后台防刷新断、导入容错配导出、删记录二次确认清残影、禁丑控件/口语/二进制/合主线/强推/删远端/部署
 
-不因新对话续旧任务。业务任务跑业务项目测试，不跑技能自检；无法验就报
+不因新对话续旧活。业务任务跑业务项目测试，不跑技能自检；无法验就报

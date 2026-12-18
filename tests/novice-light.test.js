@@ -723,3 +723,29 @@ test('二十三轮升级：无前端默认脚手架全面切换为自有私有�
   assert.ok(!fs.existsSync(path.join(skill, 'references/mc-ui-scaffold.md')), '旧 mc-ui-scaffold.md 应已移除');
   assert.ok(fs.existsSync(path.join(skill, 'references/fuyun-ui-scaffold.md')), '新 fuyun-ui-scaffold.md 应存在');
 });
+
+test('二十四轮升级：所有程序必带版本号（缺补 1.0.0、有则顺延递增）全入口与精简摘要贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal.trim()) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal.trim())}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /程序版本号缺补`1\.0\.0`有则顺延/);
+  assert.match(freshEntry, /程序版本号缺补`1\.0\.0`有则顺延/);
+  assert.match(freshQuick, /程序必带版本号（缺补 `1\.0\.0`、有则顺延递增）/);
+  assert.match(read('references/code-craft.md'), /程序必带版本号（缺补 `1\.0\.0`、有则顺延递增）.*严禁把已有版本重置回 `1\.0\.0`/);
+  assert.match(read('references/release-packaging.md'), /项目缺少版本号.*从 `1\.0\.0` 起步补齐，已有版本号时严格顺延原版本号递增/);
+  assert.match(read('references/verification-report.md'), /标明本次补齐或顺延后的当前版本号/);
+  assert.match(read('references/source-policy.md'), /二十四轮「所有程序必带版本号：缺则从 `1\.0\.0` 起步补齐，有则顺延递增」全入口升级（2026-12-18）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('程序必带版本号（缺补 `1.0.0`、有则顺延递增）'), '精简摘要必须保留程序版本号核心规范');
+});
