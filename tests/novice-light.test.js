@@ -677,3 +677,36 @@ test('二十一轮升级：可插拔模块边界（自包含目录+单点注册�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('可插拔模块边界：独立目录自包含与单点挂载易拆装'), '精简摘要必须直接露出可插拔模块边界规范');
 });
+
+test('二十二轮升级：新增/修复结尾必附可复制转发的大白话更新说明（全入口贯通）及五项实战通用细则落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+  const freshReport = read('references/verification-report.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal)}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /新增\/修复附可转发白话更新/);
+  assert.match(freshEntry, /新增\/修复附可转发白话更新说明/);
+  assert.match(freshQuick, /新增\/修复附可转发白话更新说明/);
+  assert.match(freshReport, /新增或修复结尾附可直接转发的大白话更新说明/);
+  assert.match(freshReport, /本次更新说明（可直接复制转发）/);
+
+  assert.match(read('references/code-craft.md'), /严禁拿列表旧缓存整表全量提交把他人刚改的新值静默盖回旧值/);
+  assert.match(read('references/code-craft.md'), /严禁底层后台重试与上层超时重入队叠加双发/);
+  assert.match(read('references/frontend-interface-quality.md'), /严禁拿列表旧缓存整单全量覆盖他人刚保存的新配置/);
+  assert.match(read('references/performance-baseline.md'), /JSON\/文本响应默认开启 `gzip` 压缩/);
+  assert.match(read('references/release-packaging.md'), /裁剪定制版或试验性编译混淆须在隔离副本构建自证/);
+  assert.match(read('references/observability-debugging.md'), /unaligned tcache chunk/);
+  assert.match(read('references/source-policy.md'), /二十二轮实战复盘与「新增\/修复结尾必附可转发大白话更新说明」全入口升级（2026-12-18）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+  assert.ok(compact.stdout.includes('新增或修复结尾附可直接转发的大白话更新说明'), '精简摘要必须保留结尾转发版大白话更新说明要求');
+});
