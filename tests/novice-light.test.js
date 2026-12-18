@@ -852,3 +852,23 @@ test('二十七轮升级：唯一版本源构建注入与每次改码发包强�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('二十八轮升级：23:43-00:25 跨零点实战复盘六项通用细则（已发版本号冻结防同号/极简开关与完整路径告知/存量非空库升级迁移与剥离Alt-Svc/分片下载防误报/独立界面子窗口精准清理/URL搜索只匹主目标防参数污染）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/code-craft.md'), /严禁把新改动塞回已发过的旧版本号重打同号包/);
+  assert.match(read('references/code-craft.md'), /Alt-Svc/);
+  assert.match(read('references/code-craft.md'), /HTTP 206/);
+  assert.match(read('references/code-craft.md'), /只匹配主目标字段/);
+  assert.match(read('references/database-upgrade-safety.md'), /严禁只判断列表为空/);
+  assert.match(read('references/frontend-interface-quality.md'), /一个直白总开关 \+ 醒目高风险后果提示/);
+  assert.match(read('references/frontend-interface-quality.md'), /隐藏下载\/静态资源/);
+  assert.match(read('references/release-packaging.md'), /--user-data-dir.*定向关闭旧界面窗口/);
+  assert.match(read('references/delivery-feedback.md'), /开关在哪里/);
+  assert.match(read('references/source-policy.md'), /二十八轮 23:43–00:25 两段跨零点实战对话复盘补强（2026-12-19 凌晨）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
