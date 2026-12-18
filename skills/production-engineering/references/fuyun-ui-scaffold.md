@@ -40,7 +40,7 @@ Card / Tag / DataTable / Sheet → 当前项目已有等价组件或最小适配
 2. **落盘**：去上游 `.git`；在当前项目根内按已有命名习惯（如 `web/`、`frontend/`）复制源码，目标目录已存在且非空时停止，不覆盖。
 3. **保原栈**：留 TS 与双图标；保留 TypeScript、Tailwind CSS 4、Radix、`knowns` 原语、内置双图标体系（`AppIcon` / `pulsoicon-react` / `@coolicons/react`）、`cn`、目录分层和样式组织。不转 JavaScript、不把图标换成 Morphicons、不重新 `shadcn init`、不升级依赖大版本。此为对 `frontend-stack.md` 中 JS/JSX 与 Morphicons 默认的明确例外。
 4. **原位改现成母版与组件，禁删空手搓 UI**：
-   - 完整保留组件底座：`src/components/`（`ui/`、`ui/knowns/`、`ui/data-table/`、`layout/`、`icons/`、`charts/`）、`src/context/AppearanceContext.tsx`、`src/lib/`、`src/types/`、`src/index.css`、`src/appearance-palettes.css`、`ToastProvider`、外壳布局（`Sidebar`、`Header`、`CommandPalette`、`AppearancePopover`、`PageSkeleton`、`ErrorBoundary`）以及 `public/licenses/pulsoicon.txt` 许可证文件。
+   - 完整保留组件底座：`src/components/`（`ui/`、`ui/knowns/`、`ui/data-table/`、`layout/`、`icons/`、`charts/`）、`src/context/AppearanceContext.tsx`、`src/lib/`、`src/types/`、`src/index.css`、`src/appearance-palettes.css`、`ToastProvider`、外壳布局（`Sidebar`、`Header`、`CommandPalette`、`AppearancePopover`、`PageSkeleton`、`ErrorBoundary`）以及 `public/licenses/pulsoicon.txt` 许可证文件；桌面端内嵌 Web 界面（如 WebView 或浏览器 `--app` 壳层）从零搭建时同样必须统一复用 `fuyun-ui` 模板与现成组件，严禁为赶进度另手搓第二套单文件原生 `index.html` 造成“浓重网页感”与双套前端重复维护。
    - **优先原位改造现成页面母版，严禁一上来删光 `src/pages/` 后自作聪明手搓 `div` / 裸 `table` / 简陋弹窗**：模板已经做好全套生产级母版页与高阶控件，写业务页面必须直接拿对应母版改字段、改列定义、接接口——登录页直接原位改造 `LoginPage.tsx`（含 `LoginDynamicBackground.tsx`，仅把演示登录 `DEMO_PASSWORD` / `fuyun-ui-demo-session` 替换为真实后端登录接口，禁删掉现成登录页去手写简陋登录框）；概览与实时监控页直接复用改造 `OverviewPage.tsx`、`AnalyticsPage.tsx`、`pages/boards/*`、`pages/live/*` 与 `components/charts/*`（`AreaTrendChart`、`DonutChart`、`MultiSeriesChart`、`Sparkline`）及 `AnimatedNumber`；账号/用户/订单/流水等列表管理页直接复用改造 `UsersPage.tsx`、`OrdersPage.tsx`、`UsagePage.tsx` 与现成 `DataTable`（已内置搜索、筛选、排序、分页、勾选、右侧固定操作列与 CSV 导出）及右侧详情抽屉 `Sheet`（参考 `InvoiceDetailSheet.tsx` / `TicketDetailSheet.tsx` / `DocReaderSheet.tsx`）；系统设置、个人中心与功能开关页直接复用改造 `SettingsPage.tsx`、`AccountPage.tsx`、`PlatformModulePage.tsx`。
    - **先完成业务页改造，再清理多余演示项**：业务页面基于现成母版与组件落地后，再按实际需要移除未用到的多余演示页路由及 `src/data/`（`mockData.ts`、`platformModulesData.ts`）模拟数据，同步清理 `App.tsx` 中的未用导入，确认零悬空引用。
    - 品牌：替换 Fuyun UI 默认名称、`FuyunMark`、`index.html` 标题、本地存储键前缀和 `README.md` 为当前目标业务项目。
@@ -73,8 +73,8 @@ Card / Tag / DataTable / Sheet → 当前项目已有等价组件或最小适配
 
 **组件与图标强制复用（禁重复造轮子手搓 UI）**
 
-- **有现成组件一律直接组合复用，严禁手搓原生替代品**：基础组件在 `src/components/ui/`，高阶交互原语在 `src/components/ui/knowns/`（`tabs`、`combobox`、`menu`、`dialog`、`tooltip`、`segmented-control`、`animated-number`、`status-dot`、`tag` 等），表格统一用 `src/components/ui/data-table/`（支持搜索、排序、分页、右侧固定操作列 `data-pinned="right"` 与 CSV 导出），详情侧滑统一用 `Sheet`，图表统一用 `src/components/charts/`；**严禁绕开这些现成组件去手搓裸 `<table>`、自写粗糙遮罩弹窗、手拼简陋筛选栏或另造一套私有控件类名**，只有模板确实不存在的业务专属视图才基于现有基础原语与语义变量扩展。
-- 图标统一通过 `AppIcon`（`iconRegistry.ts` 语义图标映射，底层支持 `@coolicons/react` 与 Geist 双引擎切换）及 `pulsoicon-react`、`BrandLogo` 渲染，不混塞杂乱手绘 SVG 或另装无关图标库。
+- **有现成组件一律直接组合复用，严禁手搓原生替代品**：基础组件在 `src/components/ui/`，高阶交互原语在 `src/components/ui/knowns/`（`tabs`、`combobox`、`menu`、`dialog`、`tooltip`、`segmented-control`、`animated-number`、`status-dot`、`tag` 等），表格统一用 `src/components/ui/data-table/`（支持搜索、排序、分页、右侧固定操作列 `data-pinned="right"` 与 CSV 导出），详情侧滑统一用 `Sheet`，图表统一用 `src/components/charts/`；**严禁绕开这些现成组件去手搓裸 `<table>`、自写粗糙遮罩弹窗、手拼简陋筛选栏或另造一套私有控件类名**，只有模板确实不存在的业务专属视图才基于现有基础原语与语义变量扩展；使用 `DataTable` 右侧固定列（`data-pinned="right"`）时必须在 `1280px` 标准桌面宽度实测总列宽与滚动容器，消除横向溢出与固定列遮挡。
+- 图标统一通过 `AppIcon`（`iconRegistry.ts` 语义图标映射，底层支持 `@coolicons/react` 与 Geist 双引擎切换）及 `pulsoicon-react`、`BrandLogo` 渲染，不混塞杂乱手绘 SVG 或另装无关图标库；基于浏览器内核封装桌面软件时须落实原生桌面质感（禁用非输入区文本选中与默认网页右键菜单、固定视口内部滚动），跨平台展示国家/地区旗帜等徽标必须用内联矢量 SVG（严禁依赖在 Windows 上会显示成两个大写字母方框的 Unicode 旗帜 Emoji）。
 
 已有前端吸收这些做法时，只在授权范围内用该项目自己的组件和令牌实现等价效果，不引入 fuyun-ui 依赖、不复制其样式文件，也不因此整站换风格。
 

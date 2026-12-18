@@ -772,3 +772,50 @@ test('二十五轮升级：从零写前端强制复用 fuyun-ui 模板与现成�
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
   assert.ok(compact.stdout.includes('原位改现成母版与组件，禁删空手搓 UI'), '精简摘要必须直接提示原位改造现成母版与组件禁手搓 UI');
 });
+
+test('二十六轮升级：重活强制拆多路短命子智能体硬门禁与 12-18 下午至深夜四段实战通用防坑细则全链路落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal.trim()) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal.trim())}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /重活\/4\+读改文件免指令调短命子智能体分片并告知（禁单扛）/);
+  assert.match(freshEntry, /重活或读\/改4\+文件必拆多路短命子智能体并行禁单扛/);
+  assert.match(freshQuick, /含排障与续作禁单扛/);
+  assert.match(read('references/task-lanes.md'), /前置底座仅限 1–3 个公共契约\/配置薄文件/);
+  assert.match(read('references/agentic-execution.md'), /底座仅限 1–3 个薄契约，严禁主线程先单扛写完整个后端/);
+  assert.match(read('references/agentic-execution.md'), /立项前置核验跨平台出包可行性与核心准入机制/);
+
+  assert.match(read('references/fuyun-ui-scaffold.md'), /WebView.*--app.*复用.*fuyun-ui/s);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /1280px/);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /SVG/);
+  assert.match(read('references/frontend-interface-quality.md'), /max-h-\[70vh\]/);
+  assert.match(read('references/frontend-interface-quality.md'), /scopeKey/);
+  assert.match(read('references/frontend-delivery-loop.md'), /严禁误杀.*本地预览服务进程/);
+  assert.match(read('references/frontend-delivery-loop.md'), /404.*index\.html/);
+
+  assert.match(read('references/code-craft.md'), /0 字节空文件/);
+  assert.match(read('references/code-craft.md'), /inFlight/);
+  assert.match(read('references/code-craft.md'), /100\.64\/10/);
+  assert.match(read('references/performance-baseline.md'), /分片.*加锁批量落盘/);
+  assert.match(read('references/delivery-feedback.md'), /edit_text/);
+
+  assert.match(read('references/observability-debugging.md'), /最先打开本地 `log\/` 运行日志文件/);
+  assert.match(read('references/observability-debugging.md'), /FileExistsError/);
+  assert.match(read('references/database-upgrade-safety.md'), /SET GLOBAL time_zone/);
+  assert.match(read('references/database-upgrade-safety.md'), /unzip -p \| mysql/);
+  assert.match(read('references/configuration-localization.md'), /REDIS_DB/);
+  assert.match(read('references/release-packaging.md'), /HideWindow: true/);
+  assert.match(read('references/release-packaging.md'), /ChangeWindowMessageFilterEx/);
+  assert.match(read('references/source-policy.md'), /二十六轮「重活强制拆多路短命子智能体硬门禁」与 12-18 下午至深夜四段实战全面复盘补强（2026-12-18 晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
