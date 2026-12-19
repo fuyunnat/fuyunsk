@@ -872,3 +872,27 @@ test('二十八轮升级：23:43-00:25 跨零点实战复盘六项通用细则�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('二十九轮升级：00:25-12:10 二十一轮实战复盘八组通用细则（第4次read_file硬刹车与零破窗单测/固定排序防跳位与折叠分组/WebView自绘下拉与策略组拓扑/冷启动零阻塞与空占位热更/WAL读写池分离与禁拍脑袋总行数截断/Win32大端图标掩码与版本化ico破缓存及计划任务XML免72h强杀/差值持久化与本地高优规则/外部检测站诱导黄条证据甄别）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/agentic-execution.md'), /只读排查第 4 次 `read_file` 硬刹车/);
+  assert.match(read('references/qa-acceptance.md'), /避免测试套件长期带红灯“破窗”发包/);
+  assert.match(read('references/frontend-interface-quality.md'), /不可变的业务唯一标识.*严禁默认按在线状态/);
+  assert.match(read('references/frontend-interface-quality.md'), /可折叠策略分组卡片选择器/);
+  assert.match(read('references/performance-baseline.md'), /rule-providers/);
+  assert.match(read('references/performance-baseline.md'), /驱逐闲置冷键/);
+  assert.match(read('references/database-upgrade-safety.md'), /query_only=ON/);
+  assert.match(read('references/database-upgrade-safety.md'), /max_rows/);
+  assert.match(read('references/release-packaging.md'), /SetCurrentProcessExplicitAppUserModelID/);
+  assert.match(read('references/release-packaging.md'), /SHChangeNotify/);
+  assert.match(read('references/release-packaging.md'), /DisallowStartIfOnBatteries=false/);
+  assert.match(read('references/code-craft.md'), /Sniffer/);
+  assert.match(read('references/observability-debugging.md'), /营销诱导黄条/);
+  assert.match(read('references/source-policy.md'), /二十九轮 00:25–12:10 二十一轮实战深度复盘补强（2026-12-19 中午）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
