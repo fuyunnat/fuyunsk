@@ -925,3 +925,30 @@ test('三十轮升级：12-19 12:10 至 12-20 16:10 七十一轮实战复盘十�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('三十一轮升级：改码发现既有代码架构不合规范严禁自作主张重构、完活后主动提醒并询问是否修复优化全入口贯通', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshPersonal = fs.readFileSync(path.join(root, 'docs/personal-custom-instructions.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal)}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /旧架构不合规禁擅改,完活提醒问优化/);
+  assert.match(freshPersonal, /旧架构不合规禁擅改,完活提醒问优化/);
+  assert.match(freshEntry, /改码遇旧架构不合规禁擅改，完活提醒询问是否优化/);
+  assert.match(freshQuick, /改码遇旧架构不合规禁擅自重构，完活后提醒询问是否修复优化/);
+  assert.match(read('references/code-craft.md'), /既有项目架构不合规范禁自作主张重构、完活后提醒询问是否优化/);
+  assert.match(read('references/behavior-preservation.md'), /严禁借当前任务之名自作主张重构老架构/);
+  assert.match(read('references/verification-report.md'), /发现存量代码架构不合规范时的完活提醒与询问（严禁先斩后奏擅改）/);
+  assert.match(read('references/source-policy.md'), /三十一轮「改码发现既有代码架构不合规范严禁自作主张重构，完活后主动提醒并询问是否修复优化」全入口升级（2026-12-20 下午）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
