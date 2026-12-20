@@ -952,3 +952,27 @@ test('三十一轮升级：改码发现既有代码架构不合规范严禁自�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('三十二轮升级：12-20 16:10 至 22:31 四十七轮实战复盘八组通用细则（分片均衡防长尾与精确契约/旧前端迁fuyun-ui 1:1盘点与:root间距及Sheet窄宽覆盖/双向清扫新版预览尾巴/预览密码独立代码块防淹没/跨站嵌入脚本currentScript源站反推与单层视口子框架/Emoji分组防HTTP200假成功弹回与常驻JSONL推理管道/独立裁剪版五层403硬隔离与setup.sh真实ensurepip预检及binlog_row_image=MINIMAL）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/agentic-execution.md'), /分片负载均衡防单点长尾、契约先行消除串行波次与跨层精确 Schema 审计/);
+  assert.match(read('references/agentic-execution.md'), /DisallowUnknownFields/);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /1:1 存量盘点表/);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /data-\[side=right\]:sm:max-w-sm/);
+  assert.match(read('references/frontend-interface-quality.md'), /正式发包双向清扫“过渡预览尾巴”/);
+  assert.match(read('references/frontend-delivery-loop.md'), /本地预览凭证首尾独立代码块高亮与实测登录防淹没/);
+  assert.match(read('references/code-craft.md'), /document\.currentScript\.src/);
+  assert.match(read('references/code-craft.md'), /树状策略分组确定性解析与禁静默 HTTP 200“假成功回弹”/);
+  assert.match(read('references/code-craft.md'), /主服务与本地轻量模型推理进程解耦及外部媒体抓取脱敏安全/);
+  assert.match(read('references/release-packaging.md'), /独立功能裁剪版“五层白名单硬隔离 \+ 双层模块先问粒度”闭环/);
+  assert.match(read('references/release-packaging.md'), /import venv, ensurepip/);
+  assert.match(read('references/database-upgrade-safety.md'), /binlog_row_image = MINIMAL/);
+  assert.match(read('references/verification-report.md'), /多实例与索引回填上线单段只读验收脚本/);
+  assert.match(read('references/source-policy.md'), /三十二轮 12-20 16:10 至 22:31 四段四十七轮实战深度复盘补强（2026-12-20 晚）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
