@@ -896,3 +896,32 @@ test('二十九轮升级：00:25-12:10 二十一轮实战复盘八组通用细�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('三十轮升级：12-19 12:10 至 12-20 16:10 七十一轮实战复盘十组通用细则（热修分片与1-Unit PoC/去AI暗黑霓虹味与多包闭环/发包五核对与双栈白名单/缓存魔数快检与千级分片/写放大根治与旧库utf8mb4/0字节满盘四步急救/凭证重置双闭环与双因子加密缓存/TLS信任探测h2流式与精准切出口/自托管热更新与Mock对称防000000假阳性）落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+
+  assert.match(read('references/agentic-execution.md'), /线上紧急热修同样受单轮触达 `4\+` 文件必拆短命子智能体硬门禁约束/);
+  assert.match(read('references/agentic-execution.md'), /1-Unit PoC/);
+  assert.match(read('references/frontend-interface-quality.md'), /AI 暗黑霓虹模板三件套/);
+  assert.match(read('references/frontend-interface-quality.md'), /多源代码包整合前后端入口闭环/);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /脱离 `fuyun-ui` 设计令牌另起炉灶手搓数千行单文件 HTML\/CSS/);
+  assert.match(read('references/verification-report.md'), /长会话发包前机械化五核对与安全门禁双栈透明披露/);
+  assert.match(read('references/performance-baseline.md'), /轻量魔数与格式合法性快检/);
+  assert.match(read('references/performance-baseline.md'), /严禁在单把全局锁内串行执行数千次逐条 `fsync` 落盘/);
+  assert.match(read('references/database-upgrade-safety.md'), /密文大对象写放大根治与分级防抖持久化/);
+  assert.match(read('references/database-upgrade-safety.md'), /--default-character-set=utf8mb4/);
+  assert.match(read('references/observability-debugging.md'), /`0` 字节满盘（`ENOSPC`）四步急救与新手命令防呆/);
+  assert.match(read('references/code-craft.md'), /既有外部脚本全调用链核查/);
+  assert.match(read('references/code-craft.md'), /凭证轮换正反双闭环与多步协议参数动态透传/);
+  assert.match(read('references/code-craft.md'), /控制面离线保活与双因子绑定加密缓存/);
+  assert.match(read('references/code-craft.md'), /TLS 宿主根证书真实信任探测、现代流式长连接透传与无损热切出口/);
+  assert.match(read('references/release-packaging.md'), /前后端一体自托管桌面客户端一键热更新闭环/);
+  assert.match(read('references/release-packaging.md'), /配置注入 `#` 注释感知、产物去测试脏库与安全重启命令/);
+  assert.match(read('references/qa-acceptance.md'), /离线 Mock 跨阶段参数对称断言与部署验收脚本防假阳性/);
+  assert.match(read('references/source-policy.md'), /三十轮 12-19 12:10 至 12-20 16:10 五段七十一轮实战深度复盘补强（2026-12-20 下午）/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
+});
