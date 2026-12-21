@@ -56,4 +56,5 @@ run(['--test', ...fs.readdirSync(path.join(root,'tests')).filter(f=>f.endsWith('
 run(['scripts/validate-routing-cases.js']);
 run(['scripts/validate-repository-hygiene.js']);
 run(['scripts/validate-task-state.js']);
+run(['scripts/compose-audit.js']);
 console.log('中文原文保真技能自检通过；实际 Codex 触发、遵循情况和端到端耗时仍需本机验收。');

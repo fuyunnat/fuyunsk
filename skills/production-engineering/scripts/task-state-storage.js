@@ -5,7 +5,15 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-function rawCodexHome() { return path.resolve(process.env.CODEX_HOME || path.join(os.homedir(), '.codex')); }
+function rawCodexHome() {
+  if (process.env.CODEX_HOME) return path.resolve(process.env.CODEX_HOME);
+  const home = os.homedir();
+  const defaultCodex = path.join(home, '.codex');
+  if (statOrNull(defaultCodex)) return path.resolve(defaultCodex);
+  const geminiHome = path.join(home, '.gemini');
+  if (statOrNull(geminiHome)) return path.resolve(geminiHome);
+  return path.resolve(defaultCodex);
+}
 
 function codexHome() {
   const raw = rawCodexHome();
@@ -103,4 +111,4 @@ function writePrivateText(file, content) {
   assertSafeFile(file);
 }
 
-module.exports = { codexHome, externalStatePath, validateStatePath, assertSafeFile, readPrivateText, writePrivateText, directoryChain };
+module.exports = { rawCodexHome, codexHome, externalStatePath, validateStatePath, assertSafeFile, readPrivateText, writePrivateText, directoryChain };

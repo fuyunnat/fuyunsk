@@ -165,8 +165,9 @@ function summarizeDoc(text, isMeta = false) {
       || /^\d+\.\s+/.test(line)
       || /^(?:适用|目标|默认|必须|禁止|先|用户)/.test(line)
     ) {
-      // 保留全部标题、冒号前置引导句（如“以下注释禁止滥用：”）和列表要求，杜绝正反语义颠倒与语法截断。
-      out.push(/^#{1,3}\s+/.test(line) || /[:：]$/.test(line) ? line : smartShorten(line, 38));
+      // 保留全部标题、冒号前置引导句（如“以下注释禁止滥用：”）和列表要求；带加粗头的核心规则保 38 字，普通次级列表紧缩至 26 字。
+      const isPlainList = /^[-*]\s+(?!\*\*)/.test(line) || /^\d+\.\s+(?!\*\*)/.test(line);
+      out.push(/^#{1,3}\s+/.test(line) || /[:：]$/.test(line) ? line : smartShorten(line, isPlainList ? 26 : 38));
     }
   }
   return out.join('\n');

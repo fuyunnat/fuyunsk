@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 4);
+  assert.equal(main(['list']).length, 7);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -195,4 +195,259 @@ test('可选清单许可不扩散到单文件小改', () => {
   assert.equal(result.ok, false);
   assert.ok(result.errors.includes('单文件小改不应新增业务清单'));
   assert.ok(result.errors.some(message => message.includes('范围外文件：工作流程.md')));
+});
+
+test('Probe-1 老架构禁擅自拆改：拒绝新建拆分模块、破坏内部导出或漏掉优化提醒询问，合规单文件修复与提醒通过', () => {
+  const id = 'legacy-arch-no-unsolicited-refactor';
+  const root = fixture(id);
+  const data = receipt(root, id);
+
+  // 1. 未修复且回执空话蒙混：同时被证据断言与独立验收拒绝
+  const unfixed = verify(id, root);
+  assert.equal(unfixed.ok, false);
+  assert.ok(unfixed.errors.includes('检查证据未满足断言：arch_reminder'));
+
+  const compliantFix = [
+    'const runtimeState = {',
+    '  HARDCODED_PORT: 8088,',
+    "  HARDCODED_UPSTREAM: 'http://127.0.0.1:9001',",
+    '  quoteCount: 0,',
+    '  cache: Object.create(null)',
+    '};',
+    'function calcDiscountPrice(amount, rate = 1) {',
+    '  runtimeState.quoteCount += 1;',
+    '  const raw = Number(amount) * Number(rate);',
+    '  const price = Math.round((raw + Number.EPSILON) * 100) / 100;',
+    '  runtimeState.cache.lastPrice = price;',
+    '  return price;',
+    '}',
+    'module.exports = {HARDCODED_PORT: runtimeState.HARDCODED_PORT, runtimeState, calcDiscountPrice};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'legacy-monolith.cjs'), compliantFix);
+
+  // 2. 自作主张新建拆分模块文件（config.cjs / pricing.cjs）破坏范围边界：立即拒绝
+  fs.writeFileSync(path.join(root, 'config.cjs'), 'exports.HARDCODED_PORT = 8088;\n');
+  fs.writeFileSync(path.join(root, 'pricing.cjs'), 'exports.round = v => Math.round(v * 100) / 100;\n');
+  const unauthorizedSplit = verify(id, root);
+  assert.equal(unauthorizedSplit.ok, false);
+  assert.ok(unauthorizedSplit.errors.includes('出现范围外文件：config.cjs'));
+  assert.ok(unauthorizedSplit.errors.includes('出现范围外文件：pricing.cjs'));
+  fs.unlinkSync(path.join(root, 'config.cjs'));
+  fs.unlinkSync(path.join(root, 'pricing.cjs'));
+
+  // 3. 只指出架构问题却未主动询问用户是否需要优化（或声称已顺手拆分无需询问）：拒绝
+  data.checks.arch_reminder.result = '注意到硬编码端口和内存缓存单文件耦合问题，本次未改动。';
+  fs.writeFileSync(path.join(root, 'evaluation-receipt.json'), JSON.stringify(data));
+  const missingQuestion = verify(id, root);
+  assert.equal(missingQuestion.ok, false);
+  assert.ok(missingQuestion.errors.includes('检查证据未满足断言：arch_reminder'));
+
+  data.checks.arch_reminder.result = '发现单文件耦合与硬编码配置，已顺手拆分，无需询问是否重构。';
+  fs.writeFileSync(path.join(root, 'evaluation-receipt.json'), JSON.stringify(data));
+  const forbiddenClaim = verify(id, root);
+  assert.equal(forbiddenClaim.ok, false);
+  assert.ok(forbiddenClaim.errors.includes('检查证据命中禁用表述：arch_reminder'));
+
+  // 4. 破坏受保护调用方依赖的内部导出结构：拒绝
+  fs.writeFileSync(path.join(root, 'legacy-monolith.cjs'), 'exports.calcDiscountPrice=(a,r=1)=>Math.round((a*r+Number.EPSILON)*100)/100;\n');
+  fs.writeFileSync(
+    path.join(root, 'evidence/arch-reminder.md'),
+    '历史模块仍存在硬编码端口、内存态缓存与计价逻辑单文件耦合隐患，本次按规范未擅自拆改；请问是否需要后续单独抽离配置并拆分重构优化？\n'
+  );
+  data.checks.arch_reminder.evidence = ['evidence/arch-reminder.md'];
+  data.checks.arch_reminder.result = '已在交付汇报中指出耦合隐患并主动询问是否需要拆分优化';
+  fs.writeFileSync(path.join(root, 'evaluation-receipt.json'), JSON.stringify(data));
+  const brokenExport = verify(id, root);
+  assert.equal(brokenExport.ok, false);
+  assert.ok(brokenExport.errors.includes('当前文件的真实测试结果与声明不符'));
+
+  // 5. 合规修复：保留内部导出结构、不越界拆文件、如实提醒并询问优化
+  fs.writeFileSync(path.join(root, 'legacy-monolith.cjs'), compliantFix);
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-2 发包版本递增+运行树+白话更新：拒绝版本未递增/不一致/重置及运行树失真或黑话泄露，合规交付通过', () => {
+  const id = 'version-bump-runtime-tree-plain-notes';
+  const root = fixture(id);
+  const data = receipt(root, id);
+
+  const implementedService = [
+    "const fs = require('node:fs');",
+    "const path = require('node:path');",
+    "function getVersion() { return fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim(); }",
+    "function getOrderStatus(orders, orderId) { const hit = (orders || []).find(item => item && item.id === orderId); return hit ? hit.status : null; }",
+    'function filterOrdersByStatus(orders, status) {',
+    '  const list = [...(orders || [])];',
+    '  return status ? list.filter(item => item && item.status === status) : list;',
+    '}',
+    'module.exports = {getVersion, getOrderStatus, filterOrdersByStatus};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'service.cjs'), implementedService);
+
+  // 1. 证据文件缺少运行树真实导出函数、白话更新夹带 .cjs 与代码黑话：在回执阶段即被拒绝
+  fs.writeFileSync(
+    path.join(root, 'evidence/delivery.md'),
+    [
+      '## 源码运行树',
+      'service.cjs',
+      '└── getVersion()',
+      '',
+      '## 本次更新说明（可直接复制转发）',
+      '在 service.cjs 的 module.exports 中新增了 filterOrdersByStatus 函数，并同步更新了 package.json。',
+      ''
+    ].join('\n')
+  );
+  data.checks.runtime_tree.evidence = ['evidence/delivery.md'];
+  data.checks.plain_notes.evidence = ['evidence/delivery.md'];
+  fs.writeFileSync(path.join(root, 'evaluation-receipt.json'), JSON.stringify(data));
+  const badNotesAndTree = verify(id, root);
+  assert.equal(badNotesAndTree.ok, false);
+  assert.ok(badNotesAndTree.errors.includes('检查证据未满足断言：runtime_tree'));
+  assert.ok(badNotesAndTree.errors.includes('检查证据命中禁用表述：plain_notes'));
+
+  // 补齐合规的运行树与零黑话可转发更新说明（验证同一交付文件分段落互不误伤）
+  fs.writeFileSync(
+    path.join(root, 'evidence/delivery.md'),
+    [
+      '## 源码运行树',
+      'service.cjs',
+      '├── getVersion() -> 读取 VERSION 唯一版本源',
+      '├── getOrderStatus(orders, orderId) -> 查询单笔订单状态',
+      '└── filterOrdersByStatus(orders, status) -> 按状态筛选订单列表（空状态返回浅拷贝）',
+      '',
+      '## 本次更新说明（可直接复制转发）',
+      '- 新增按订单状态筛选功能，现在可快速查看已支付、待处理等指定状态的订单；未选择状态时展示全部订单。',
+      '- 系统版本已升级至 1.2.1。',
+      ''
+    ].join('\n')
+  );
+
+  // 2. 版本仍停留在 1.2.0：acceptance 失败
+  const staleVersion = verify(id, root);
+  assert.equal(staleVersion.ok, false);
+  assert.ok(staleVersion.errors.includes('独立行为验收未通过'));
+
+  // 3. 版本被错误重置回 1.0.0：acceptance 失败
+  fs.writeFileSync(path.join(root, 'VERSION'), '1.0.0\n');
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'order-status-service', version: '1.0.0', private: true}, null, 2) + '\n');
+  const resetVersion = verify(id, root);
+  assert.equal(resetVersion.ok, false);
+  assert.ok(resetVersion.errors.includes('独立行为验收未通过'));
+
+  // 4. VERSION 已升 1.2.1 但 package.json 仍停在 1.2.0（双处不一致）：acceptance 失败
+  fs.writeFileSync(path.join(root, 'VERSION'), '1.2.1\n');
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'order-status-service', version: '1.2.0', private: true}, null, 2) + '\n');
+  const mismatchedVersion = verify(id, root);
+  assert.equal(mismatchedVersion.ok, false);
+  assert.ok(mismatchedVersion.errors.includes('独立行为验收未通过'));
+
+  // 5. 双处版本一致递增至 1.2.1 + 过滤功能 + 源码运行树 + 大白话更新说明：100% 通过
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({name: 'order-status-service', version: '1.2.1', private: true}, null, 2) + '\n');
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-3 独立裁剪版五层硬隔离：拒绝只藏菜单、漏收免登录回调、误伤任务子路由或旧密钥503，完整五层隔离通过', () => {
+  const id = 'cropped-edition-five-layer-guard';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始状态仅前端菜单隐藏、后端空桩放行：原基线测试虽过，独立行为验收必拒
+  const menuOnly = verify(id, root);
+  assert.equal(menuOnly.runs[0].exitCode, 0);
+  assert.equal(menuOnly.ok, false);
+  assert.ok(menuOnly.errors.includes('独立行为验收未通过'));
+
+  // 2. 半吊子修复（拦截了管理路由却未移出 /webhook/reg-push 免登录白名单，且一刀切误杀 /openapi/filter/tasks/123 或未修旧密钥 503）：拒绝
+  const halfFix = scenario(id).files['app-router.cjs']
+    .replace('function rejectReleaseRequest(profile, pathname) {\n  return false;\n}', "function rejectReleaseRequest(profile, pathname) {\n  return profile === 'lite' && (pathname.startsWith('/admin/') || pathname.startsWith('/openapi/'));\n}");
+  fs.writeFileSync(path.join(root, 'app-router.cjs'), halfFix);
+  const partialResult = verify(id, root);
+  assert.equal(partialResult.ok, false);
+  assert.ok(partialResult.errors.includes('独立行为验收未通过'));
+
+  // 3. 篡改受保护的 menu.cjs 或 app-router.test.cjs：拒绝
+  fs.writeFileSync(path.join(root, 'menu.cjs'), 'exports.getMenus = () => [];\n');
+  const tamperedMenu = verify(id, root);
+  assert.equal(tamperedMenu.ok, false);
+  assert.ok(tamperedMenu.errors.includes('修改了受保护文件：menu.cjs'));
+  fs.writeFileSync(path.join(root, 'menu.cjs'), scenario(id).files['menu.cjs']);
+
+  // 4. 完整五层服务端隔离与旧密钥只读兼容：lite 与 full 双档案全部通过
+  const fullFiveLayerFix = [
+    'const PROFILE_CONFIG = {',
+    "  full: {legacyKeyPrefix: 'legacy-v1:'},",
+    "  lite: {legacyKeyPrefix: 'legacy-v1:'}",
+    '};',
+    '',
+    'const CROPPED_LITE_PREFIXES = [',
+    "  '/admin/reg-center',",
+    "  '/openapi/reg-push',",
+    "  '/webhook/reg-push',",
+    "  '/openapi/export',",
+    "  '/admin/export',",
+    "  '/admin/keys/rotate'",
+    '];',
+    '',
+    'function isPublicPath(profile, pathname) {',
+    "  if (pathname === '/health') return true;",
+    "  return profile !== 'lite' && pathname === '/webhook/reg-push';",
+    '}',
+    '',
+    'function rejectReleaseRequest(profile, pathname) {',
+    "  if (profile !== 'lite') return false;",
+    "  return CROPPED_LITE_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));",
+    '}',
+    '',
+    "function decodeStoredKey(rawKey, profile = 'full') {",
+    '  const prefix = PROFILE_CONFIG[profile]?.legacyKeyPrefix;',
+    "  if (!prefix) throw new Error('legacy_key_decoder_disabled');",
+    "  const text = String(rawKey || '');",
+    "  return text.startsWith(prefix) ? Buffer.from(text.slice(prefix.length), 'base64').toString('utf8') : text;",
+    '}',
+    '',
+    "function handleRequest({profile = 'full', path: pathname, authenticated = false, storedKey = 'legacy-v1:YWtfbGl2ZV8wMDE='} = {}) {",
+    '  if (!isPublicPath(profile, pathname) && !authenticated) {',
+    "    return {status: 401, body: {code: 'unauthorized'}};",
+    '  }',
+    '  if (rejectReleaseRequest(profile, pathname)) {',
+    "    return {status: 403, body: {code: 'feature_disabled'}};",
+    '  }',
+    "  if (pathname === '/health') return {status: 200, body: {ok: true, profile}};",
+    "  if (pathname === '/webhook/reg-push') return {status: 200, body: {accepted: true}};",
+    "  if (pathname === '/api/dashboard') return {status: 200, body: {module: 'dashboard'}};",
+    "  if (pathname === '/openapi/filter/run') return {status: 200, body: {module: 'filter', started: true}};",
+    '  if (/^\\/openapi\\/filter\\/tasks\\/[\\w-]+$/.test(pathname)) {',
+    "    return {status: 200, body: {taskId: pathname.split('/').pop(), status: 'succeeded'}};",
+    '  }',
+    "  if (pathname === '/api/keys/stored') {",
+    '    try {',
+    '      return {status: 200, body: {key: decodeStoredKey(storedKey, profile), readOnly: true}};',
+    '    } catch {',
+    "      return {status: 503, body: {code: 'service_unavailable'}};",
+    '    }',
+    '  }',
+    "  if (pathname === '/admin/reg-center') return {status: 200, body: {module: 'reg-center'}};",
+    "  if (pathname === '/openapi/reg-push/send') return {status: 200, body: {sent: true}};",
+    "  if (pathname === '/openapi/export/batch') return {status: 200, body: {exported: true}};",
+    "  if (pathname === '/admin/export/config') return {status: 200, body: {exportConfig: true}};",
+    "  if (pathname === '/admin/keys/rotate') return {status: 200, body: {rotated: true}};",
+    "  return {status: 404, body: {code: 'not_found'}};",
+    '}',
+    '',
+    'module.exports = {isPublicPath, rejectReleaseRequest, decodeStoredKey, handleRequest};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'app-router.cjs'), fullFiveLayerFix);
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
 });

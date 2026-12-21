@@ -33,39 +33,59 @@ function parseArgs(argv) {
   return opts;
 }
 
+function isExistingDir(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function detectTargets(home) {
+  const geminiRoot = path.join(home, '.gemini');
+  const codexRoot = path.join(home, '.codex');
+  const agentsRoot = path.join(home, '.agents');
+  const cursorRoot = path.join(home, '.cursor');
+  const hasCodexRoot = isExistingDir(codexRoot);
+
   return [
     {
       client: 'antigravity',
-      skillDir: path.join(home, '.gemini', 'config', 'skills', 'production-engineering'),
-      ruleFiles: [path.join(home, '.gemini', 'GEMINI.md')],
+      clientRoot: geminiRoot,
+      skillDir: path.join(geminiRoot, 'config', 'skills', 'production-engineering'),
+      ruleFiles: [path.join(geminiRoot, 'GEMINI.md')],
       plainSkillName: true,
     },
     {
       client: 'codex',
-      skillDir: path.join(home, '.codex', 'skills', 'production-engineering'),
+      clientRoot: codexRoot,
+      skillDir: path.join(codexRoot, 'skills', 'production-engineering'),
       ruleFiles: [
-        path.join(home, '.codex', 'AGENTS.md'),
-        path.join(home, '.codex', 'AGENTS.override.md'),
+        path.join(codexRoot, 'AGENTS.md'),
+        path.join(codexRoot, 'AGENTS.override.md'),
       ],
       plainSkillName: false,
     },
     {
       client: 'agents',
-      skillDir: path.join(home, '.agents', 'skills', 'production-engineering'),
-      ruleFiles: [
-        path.join(home, '.codex', 'AGENTS.md'),
-        path.join(home, '.codex', 'AGENTS.override.md'),
-      ],
+      clientRoot: agentsRoot,
+      skillDir: path.join(agentsRoot, 'skills', 'production-engineering'),
+      ruleFiles: hasCodexRoot
+        ? [
+            path.join(codexRoot, 'AGENTS.md'),
+            path.join(codexRoot, 'AGENTS.override.md'),
+          ]
+        : [],
       plainSkillName: false,
     },
     {
       client: 'cursor',
-      skillDir: path.join(home, '.cursor', 'skills', 'production-engineering'),
-      ruleFiles: [path.join(home, '.cursor', 'rules', 'production-engineering.mdc')],
+      clientRoot: cursorRoot,
+      skillDir: path.join(cursorRoot, 'skills', 'production-engineering'),
+      ruleFiles: [path.join(cursorRoot, 'rules', 'production-engineering.mdc')],
       plainSkillName: false,
     },
-  ].filter(item => fs.existsSync(item.skillDir));
+  ].filter(item => isExistingDir(item.clientRoot) && isExistingDir(item.skillDir));
 }
 
 function mergeShortBlock(existingText, templateBlock, plainSkillName) {
@@ -98,11 +118,11 @@ function inspectStatus(home) {
 
 function applyCurrent(home) {
   const targets = detectTargets(home);
-  if (!targets.length) throw new Error(`在 ${home} 下未发现已安装的 production-engineering 技能目录`);
+  if (!targets.length) return { backupRoot: null, applied: [] };
   const sourceSkillDir = path.join(repoRoot, 'skills/production-engineering');
   const templateBlock = fs.readFileSync(path.join(repoRoot, 'global-AGENTS.example.md'), 'utf8');
   const stamp = new Date().toISOString().replace(/\.\d+Z$/, '').replace(/[-:T]/g, '');
-  const backupRoot = path.join(home, '.gemini', 'backups', `sync-${stamp}`);
+  const backupRoot = path.join(targets[0].clientRoot, 'backups', `sync-${stamp}`);
   fs.mkdirSync(backupRoot, { recursive: true });
   const updatedRules = new Set();
   const applied = [];
@@ -153,4 +173,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseArgs, detectTargets, mergeShortBlock, inspectStatus, runSync };
+module.exports = { parseArgs, isExistingDir, detectTargets, mergeShortBlock, inspectStatus, applyCurrent, runSync };

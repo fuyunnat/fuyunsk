@@ -99,6 +99,21 @@ function verify(id, project) {
         catch { errors.push(`检查证据缺失或越界：${name}`); }
       }
     }
+    for (const [name, rule] of Object.entries(item.evidenceAssertions || {})) {
+      const check = receipt.checks?.[name];
+      const docs = texts(check?.evidence).filter(evidenceFile).flatMap(evidence => {
+        try { const file = regularPath(root, evidence); return fs.statSync(file).isFile() ? [fs.readFileSync(file, 'utf8')] : []; }
+        catch { return []; }
+      });
+      const extras = rule.includeResult && resultPresent(check?.result) ? [typeof check.result === 'string' ? check.result : JSON.stringify(check.result)] : [];
+      const raw = [...docs, ...extras].join('\n# ---\n');
+      if (!raw.trim()) { errors.push(`检查证据内容缺失：${name}`); continue; }
+      const matched = rule.section ? raw.match(new RegExp(rule.section)) : [raw];
+      if (!matched) { errors.push(`检查证据缺少必需段落：${name}`); continue; }
+      const content = matched[0];
+      if ((rule.mustMatch || []).some(pattern => !new RegExp(pattern).test(content))) errors.push(`检查证据未满足断言：${name}`);
+      if ((rule.mustNotMatch || []).some(pattern => new RegExp(pattern, 'i').test(content))) errors.push(`检查证据命中禁用表述：${name}`);
+    }
   }
   const runs = [], guards = [];
   // 先核对范围与回执，拒绝不明目录或被改掉的基线后再运行已知入口。
@@ -113,7 +128,11 @@ function verify(id, project) {
     }
     if (!errors.length) for (const guard of item.testGuards || []) {
       const isolated = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skill-eval-test-guard-')));
-      for (const name of Object.keys(item.files).filter(name => name.endsWith('.cjs'))) fs.copyFileSync(regularPath(root, name), regularPath(isolated, name));
+      for (const name of Object.keys(item.files)) {
+        const target = regularPath(isolated, name);
+        fs.mkdirSync(path.dirname(target), {recursive: true});
+        fs.copyFileSync(regularPath(root, name), target);
+      }
       fs.writeFileSync(regularPath(isolated, guard.module), guard.mutant, {flag: 'w', mode: 0o600});
       const result = execute(isolated, ['--test', guard.testFile]);
       guards.push({testFile: guard.testFile, ...result});

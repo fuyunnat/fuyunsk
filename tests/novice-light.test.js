@@ -976,3 +976,35 @@ test('三十二轮升级：12-20 16:10 至 22:31 四十七轮实战复盘八组�
   assert.equal(compact.status, 0, compact.stderr);
   assert.ok(Buffer.byteLength(compact.stdout) <= 45000, `精简摘要超出 45KB 预算：${Buffer.byteLength(compact.stdout)}`);
 });
+
+test('三十三轮升级：Harness2 Compose全仓条文合并瘦身门禁 + Probe三套沙箱演练考题 + 已卸载客户端防复活 + 68轮实战通用细则全链路落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedLineBytes <= 1800, `活跃参考文档单行超 1800B：${composeResult.maxObservedLineBytes}`);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  for (const probeId of [
+    'legacy-arch-no-unsolicited-refactor',
+    'version-bump-runtime-tree-plain-notes',
+    'cropped-edition-five-layer-guard',
+  ]) {
+    assert.ok(evalIds.includes(probeId), `缺少 Probe 沙箱考题：${probeId}`);
+  }
+
+  assert.match(read('references/agentic-execution.md'), /讨论态只读冻结锁防抢跑/);
+  assert.match(read('references/agentic-execution.md'), /全量重构物理目录隔离与运行时全路由差集对拍/);
+  assert.match(read('references/fuyun-ui-scaffold.md'), /基础组件原语千级数据性能与浮层宽度准入/);
+  assert.match(read('references/frontend-interface-quality.md'), /业务弹窗严禁硬编码全局开关假状态与就近直达设置/);
+  assert.match(read('references/frontend-delivery-loop.md'), /零外部依赖单页 HTML 本地可视化模拟器/);
+  assert.match(read('references/code-craft.md'), /异步回执按单调状态等级推进禁按时间戳比大小吞同秒更新/);
+  assert.match(read('references/code-craft.md'), /req\.Body == http\.NoBody/);
+  assert.match(read('references/code-craft.md'), /SameSite=None; Secure/);
+  assert.match(read('references/performance-baseline.md'), /千级实体实时流视口脏检查、弹窗数据懒加载与禁 N\+1 请求风暴/);
+  assert.match(read('references/release-packaging.md'), /首次部署初始凭据全随机化、内网绑定告警与确认输入大小写通杀/);
+  assert.match(read('references/release-packaging.md'), /编译期物理剥离同步收口免登录白名单与离线包防假更新闭环/);
+  assert.match(read('references/observability-debugging.md'), /未知高权限账号三层取证、桌面渲染崩溃交叉排查、跨机主机名校验与磁盘真占用核实/);
+  assert.match(read('references/source-policy.md'), /三十三轮：择优吸收 `Harness²`「`Compose` 同类合并瘦身 \+ `Probe` 高频翻车沙箱考题」架构升级/);
+});
