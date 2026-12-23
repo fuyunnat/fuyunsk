@@ -1008,3 +1008,29 @@ test('三十三轮升级：Harness2 Compose全仓条文合并瘦身门禁 + Prob
   assert.match(read('references/observability-debugging.md'), /未知高权限账号三层取证、桌面渲染崩溃交叉排查、跨机主机名校验与磁盘真占用核实/);
   assert.match(read('references/source-policy.md'), /三十三轮：择优吸收 `Harness²`「`Compose` 同类合并瘦身 \+ `Probe` 高频翻车沙箱考题」架构升级/);
 });
+
+test('三十四轮升级：93轮实战复盘十组通用细则（协议四象限对照/热备管瞬时重夺/凭证导出物理隔离禁回退旧凭证/透传下游节点治理/同源预览防堵6连接池与只读禁cancel/多图int64分组画廊与useRef防429/测试沙箱禁覆写正式存储/用户态脚本EUID==0防污染/工具配对原子保留）及 Probe-4 考题落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedLineBytes <= 1800, `活跃参考文档单行超 1800B：${composeResult.maxObservedLineBytes}`);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.includes('credential-export-strict-isolation'), '缺少 Probe-4 凭证导出严格隔离考题');
+
+  assert.match(read('references/code-craft.md'), /私有二进制协议四象限对照、内外帧头偏移核验与真凭证保护/);
+  assert.match(read('references/code-craft.md'), /有状态会话零空窗前置预检与同进程热备管道瞬时重夺/);
+  assert.match(read('references/code-craft.md'), /严禁静默回退读取旧原始死凭证或仅篡改旧凭证表层 JSON 平台字段伪装成新凭证混出/);
+  assert.match(read('references/code-craft.md'), /透传下游执行引擎建连的转发节点五项端到端治理/);
+  assert.match(read('references/code-craft.md'), /大模型会话历史净化中间件严禁按纯文本正则单边删掉含工具调用请求或工具执行响应块的轮次/);
+  assert.match(read('references/performance-baseline.md'), /防打满浏览器 6 连接池阻塞核心写请求/);
+  assert.match(read('references/performance-baseline.md'), /高频只读状态轮询严禁夹带 `cancel\(\)` 副作用/);
+  assert.match(read('references/frontend-interface-quality.md'), /多图分组 `int64` 字符串化拼图画廊、内联回调 `useRef` 防狂刷 `429`/);
+  assert.match(read('references/frontend-delivery-loop.md'), /既有后台项目严禁甩命令行脚本交差/);
+  assert.match(read('references/qa-acceptance.md'), /实测沙箱与正式任务存储物理隔离、高对抗分支“真触发”自闭环与测试句柄零挂起/);
+  assert.match(read('references/release-packaging.md'), /用户态脚本检 `EUID==0` 防 `\/var\/root` 漂移与日志属主污染/);
+  assert.match(read('references/observability-debugging.md'), /端服务分离架构区分本地守护未授权与外网故障/);
+  assert.match(read('references/source-policy.md'), /三十四轮 12-22 03:26 至 12-24 01:17 九十三轮实战深度复盘与 `Probe-4` 凭证导出隔离沙箱考题补强/);
+});

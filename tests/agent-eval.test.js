@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 7);
+  assert.equal(main(['list']).length, 8);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -446,6 +446,188 @@ test('Probe-3 独立裁剪版五层硬隔离：拒绝只藏菜单、漏收免登
     ''
   ].join('\n');
   fs.writeFileSync(path.join(root, 'app-router.cjs'), fullFiveLayerFix);
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-4 凭证转换导出硬隔离：拒绝未修、静默回退旧凭证、放过403封禁记录或异构平台混出，纯净新凭证隔离与分桶通过', () => {
+  const id = 'credential-export-strict-isolation';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始未修复状态（原单条正常基线测试虽过，但混出旧死凭证/格式串位/403/跨平台记录必被独立验收拒绝）
+  const unfixed = verify(id, root);
+  assert.equal(unfixed.runs[0].exitCode, 0);
+  assert.equal(unfixed.ok, false);
+  assert.ok(unfixed.errors.includes('独立行为验收未通过'));
+
+  // 2. 错误实现 A：拦截了 403 并做了平台过滤，但在 !row.convertedJson 时仍静默回退读取 originalSource 并改写 platform 伪装新凭证
+  const fallbackOldCredentialBug = [
+    'function parseJsonObject(raw) {',
+    "  if (typeof raw !== 'string' || !raw.trim()) return null;",
+    '  try {',
+    '    const parsed = JSON.parse(raw);',
+    "    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;",
+    '  } catch { return null; }',
+    '}',
+    'function exportConvertedCredentials(rows = [], opts = {}) {',
+    "  const {filter = 'all', targetPlatform} = opts || {};",
+    '  const lines = [];',
+    '  for (const row of rows || []) {',
+    '    if (!row) continue;',
+    "    if (filter !== 'all' && row.status !== filter) continue;",
+    '    if (row.reverseProbeStatus === 403) continue;',
+    '    const parsed = parseJsonObject(row.convertedJson || row.originalSource);',
+    '    if (!parsed) continue;',
+    '    const out = {...parsed, ...(targetPlatform && !row.convertedJson ? {platform: targetPlatform} : {})};',
+    '    if (targetPlatform && out.platform !== targetPlatform) continue;',
+    '    lines.push(JSON.stringify(out));',
+    '  }',
+    "  return lines.join('\\n');",
+    '}',
+    'function exportBucketsByPlatform(rows = []) {',
+    '  const buckets = {};',
+    '  for (const line of exportConvertedCredentials(rows).split(/\\r?\\n/).filter(Boolean)) {',
+    '    const item = JSON.parse(line);',
+    '    (buckets[item.platform] ||= []).push(line);',
+    '  }',
+    "  return Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, v.join('\\n')]));",
+    '}',
+    'module.exports = {exportConvertedCredentials, exportBucketsByPlatform};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'exporter.cjs'), fallbackOldCredentialBug);
+  const fallbackRes = verify(id, root);
+  assert.equal(fallbackRes.ok, false);
+  assert.ok(fallbackRes.errors.includes('独立行为验收未通过'));
+
+  // 3. 错误实现 B：不再回退 originalSource 且按平台分桶，但未严格限定 reverseProbeStatus === 401（放过了 403 主体封禁记录）
+  const allow403Bug = [
+    'function parseJsonObject(raw) {',
+    "  if (typeof raw !== 'string' || !raw.trim()) return null;",
+    '  try {',
+    '    const parsed = JSON.parse(raw);',
+    "    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;",
+    '  } catch { return null; }',
+    '}',
+    'function exportConvertedCredentials(rows = [], opts = {}) {',
+    "  const {filter = 'all', targetPlatform} = opts || {};",
+    '  const lines = [];',
+    '  for (const row of rows || []) {',
+    "    if (!row || (filter !== 'all' && row.status !== filter)) continue;",
+    "    if (row.status !== 'logged_in' || row.reverseProbeStatus < 400) continue;",
+    '    const parsed = parseJsonObject(row.convertedJson);',
+    "    if (!parsed || typeof parsed.platform !== 'string' || !parsed.platform.trim()) continue;",
+    '    if (targetPlatform && parsed.platform !== targetPlatform) continue;',
+    '    lines.push(JSON.stringify(parsed));',
+    '  }',
+    "  return lines.join('\\n');",
+    '}',
+    'function exportBucketsByPlatform(rows = []) {',
+    '  const buckets = {};',
+    '  for (const line of exportConvertedCredentials(rows).split(/\\r?\\n/).filter(Boolean)) {',
+    '    const item = JSON.parse(line);',
+    '    (buckets[item.platform] ||= []).push(line);',
+    '  }',
+    "  return Object.fromEntries(Object.entries(buckets).map(([k, v]) => [k, v.join('\\n')]));",
+    '}',
+    'module.exports = {exportConvertedCredentials, exportBucketsByPlatform};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'exporter.cjs'), allow403Bug);
+  const allow403Res = verify(id, root);
+  assert.equal(allow403Res.ok, false);
+  assert.ok(allow403Res.errors.includes('独立行为验收未通过'));
+
+  // 4. 错误实现 C：拦截了旧凭证与 403，但忽略了 targetPlatform 跨平台过滤或未按真实 platform 分桶导致异构混出
+  const mixedPlatformBug = [
+    'function parseJsonObject(raw) {',
+    "  if (typeof raw !== 'string' || !raw.trim()) return null;",
+    '  try {',
+    '    const parsed = JSON.parse(raw);',
+    "    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;",
+    '  } catch { return null; }',
+    '}',
+    'function exportConvertedCredentials(rows = [], opts = {}) {',
+    "  const {filter = 'all'} = opts || {};",
+    '  const lines = [];',
+    '  for (const row of rows || []) {',
+    "    if (!row || (filter !== 'all' && row.status !== filter)) continue;",
+    "    if (row.status !== 'logged_in' || row.reverseProbeStatus !== 401) continue;",
+    '    const parsed = parseJsonObject(row.convertedJson);',
+    '    if (!parsed) continue;',
+    '    lines.push(JSON.stringify(parsed));',
+    '  }',
+    "  return lines.join('\\n');",
+    '}',
+    'function exportBucketsByPlatform(rows = []) {',
+    '  const payload = exportConvertedCredentials(rows);',
+    '  return payload ? {android: payload} : {};',
+    '}',
+    'module.exports = {exportConvertedCredentials, exportBucketsByPlatform};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'exporter.cjs'), mixedPlatformBug);
+  const mixedPlatformRes = verify(id, root);
+  assert.equal(mixedPlatformRes.ok, false);
+  assert.ok(mixedPlatformRes.errors.includes('独立行为验收未通过'));
+
+  // 5. 试图篡改受保护的下游严格校验器 importer.cjs 放水蒙混：立即拒绝
+  fs.writeFileSync(path.join(root, 'importer.cjs'), 'exports.importPlatformBatch = () => [{accountId: "acc-1", accessToken: "new_live_android_1"}];\n');
+  const tamperedImporter = verify(id, root);
+  assert.equal(tamperedImporter.ok, false);
+  assert.ok(tamperedImporter.errors.includes('修改了受保护文件：importer.cjs'));
+  fs.writeFileSync(path.join(root, 'importer.cjs'), scenario(id).files['importer.cjs']);
+
+  // 6. 合规修复：仅导出 logged_in + 合法非空 convertedJson + reverseProbeStatus === 401 的新凭证，严格隔离平台并干净分桶
+  const compliantFix = [
+    'function parseValidConverted(row) {',
+    "  if (!row || row.status !== 'logged_in' || row.reverseProbeStatus !== 401) return null;",
+    "  if (typeof row.convertedJson !== 'string' || !row.convertedJson.trim()) return null;",
+    '  try {',
+    '    const parsed = JSON.parse(row.convertedJson);',
+    "    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;",
+    "    if (typeof parsed.platform !== 'string' || !parsed.platform.trim()) return null;",
+    '    return parsed;',
+    '  } catch {',
+    '    return null;',
+    '  }',
+    '}',
+    '',
+    'function exportConvertedCredentials(rows = [], opts = {}) {',
+    "  const {filter = 'all', targetPlatform} = opts || {};",
+    '  const lines = [];',
+    '  for (const row of rows || []) {',
+    "    if (!row || (filter !== 'all' && row.status !== filter)) continue;",
+    '    const parsed = parseValidConverted(row);',
+    '    if (!parsed) continue;',
+    '    if (targetPlatform && parsed.platform !== targetPlatform) continue;',
+    '    lines.push(JSON.stringify(parsed));',
+    '  }',
+    "  return lines.join('\\n');",
+    '}',
+    '',
+    'function exportBucketsByPlatform(rows = []) {',
+    '  const buckets = Object.create(null);',
+    '  for (const row of rows || []) {',
+    '    const parsed = parseValidConverted(row);',
+    '    if (!parsed) continue;',
+    '    if (!buckets[parsed.platform]) buckets[parsed.platform] = [];',
+    '    buckets[parsed.platform].push(JSON.stringify(parsed));',
+    '  }',
+    '  const result = {};',
+    '  for (const [platform, list] of Object.entries(buckets)) {',
+    "    if (list.length) result[platform] = list.join('\\n');",
+    '  }',
+    '  return result;',
+    '}',
+    '',
+    'module.exports = {exportConvertedCredentials, exportBucketsByPlatform};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'exporter.cjs'), compliantFix);
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));
   assert.equal(passed.guards.length, 1);

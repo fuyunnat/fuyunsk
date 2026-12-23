@@ -131,11 +131,11 @@ function smartShorten(line, maxChars = 56) {
       res = `${res.slice(0, safeCut).replace(/[，、：:\s]+$/, '')}…`;
     } else {
       // 若包含长代码片段导致无标点可切，则在闭合反引号之后再截断，绝不切碎文件名或公式。
-      let cut = maxChars;
+      let cut = res.length;
       let codeOpen = false;
       for (let i = 0; i < res.length; i++) {
-        if (res[i] === '`') codeOpen = !codeOpen;
         if (i >= maxChars && !codeOpen) { cut = i; break; }
+        if (res[i] === '`') codeOpen = !codeOpen;
       }
       res = cut < res.length ? `${res.slice(0, cut)}…` : res;
     }
@@ -165,9 +165,9 @@ function summarizeDoc(text, isMeta = false) {
       || /^\d+\.\s+/.test(line)
       || /^(?:适用|目标|默认|必须|禁止|先|用户)/.test(line)
     ) {
-      // 保留全部标题、冒号前置引导句（如“以下注释禁止滥用：”）和列表要求；带加粗头的核心规则保 38 字，普通次级列表紧缩至 26 字。
+      // 保留全部标题、冒号前置引导句（如“以下注释禁止滥用：”）和列表要求；带加粗头的核心规则保 38 字，普通次级列表紧缩至 20 字。
       const isPlainList = /^[-*]\s+(?!\*\*)/.test(line) || /^\d+\.\s+(?!\*\*)/.test(line);
-      out.push(/^#{1,3}\s+/.test(line) || /[:：]$/.test(line) ? line : smartShorten(line, isPlainList ? 26 : 38));
+      out.push(/^#{1,3}\s+/.test(line) || /[:：]$/.test(line) ? line : smartShorten(line, isPlainList ? 20 : 38));
     }
   }
   return out.join('\n');
