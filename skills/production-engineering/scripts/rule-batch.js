@@ -51,6 +51,8 @@ const domains = {
   '依赖': { topics: ['依赖', '审计'], references: [] },
   '安全': { topics: ['安全', '日志', '审计', '验证'], ids: ['05-00'], references: ['code-risk-review.md'] },
   '审计': { topics: ['依赖', '安全', '日志', '审计', '报告'], references: ['code-risk-review.md'] },
+  '漏洞': { topics: ['依赖', '安全', '日志', '审计', '验证', '报告'], ids: ['05-00'], references: ['code-risk-review.md'] },
+  '驻留': { topics: ['依赖', '安全', '日志', '审计', '验证', '报告'], ids: ['05-00'], references: ['code-risk-review.md'] },
   '内容': { topics: ['内容'], references: ['content-writing-quality.md'] },
 };
 const referenceNames = new Set([

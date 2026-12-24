@@ -1034,3 +1034,57 @@ test('三十四轮升级：93轮实战复盘十组通用细则（协议四象限
   assert.match(read('references/observability-debugging.md'), /端服务分离架构区分本地守护未授权与外网故障/);
   assert.match(read('references/source-policy.md'), /三十四轮 12-22 03:26 至 12-24 01:17 九十三轮实战深度复盘与 `Probe-4` 凭证导出隔离沙箱考题补强/);
 });
+
+test('三十五轮升级：漏洞与驻留程序全入口触发、只读批量直连、五大猎杀支柱规范及 Probe-5 双线对抗考题全链路落盘', () => {
+  const { spawnSync } = require('node:child_process');
+  const script = path.join(skill, 'scripts/read-rules.js');
+  const { planBatch } = require('../skills/production-engineering/scripts/rule-batch');
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshPersonal = fs.readFileSync(path.join(root, 'docs/personal-custom-instructions.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshRouting = read('references/routing.md');
+  const riskReview = read('references/code-risk-review.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal)}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshRouting) <= 5000, `routing.md 超出 5000B：${Buffer.byteLength(freshRouting)}`);
+
+  assert.match(freshGlobal, /扫漏洞\/后门\/木马\/驻留/);
+  assert.match(freshPersonal, /扫漏洞\/后门\/木马\/驻留/);
+  assert.match(freshEntry, /漏洞与驻留审计/);
+  assert.match(freshEntry, /漏洞\/后门\/木马\/驻留审计.*code-risk-review\.md/);
+  assert.match(freshRouting, /安全\/漏洞\/后门\/驻留\/审计\/依赖.*code-risk-review\.md/);
+
+  for (const topic of ['漏洞', '驻留']) {
+    const plan = planBatch('只读', [topic]);
+    assert.ok(plan.references.includes('code-risk-review.md'), `只读 ${topic} 未加载 code-risk-review.md`);
+    assert.ok(plan.ids.includes('05-00'), `只读 ${topic} 未包含 05-00`);
+    const cli = spawnSync(process.execPath, [script, '--stage', '只读', '--topic', topic], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.ok(cli.stdout.includes('全访问面分母建账'), `只读 ${topic} 精简摘要缺失核心条款`);
+  }
+
+  assert.match(riskReview, /单点提问视为系统猎杀起点（严禁浅层 `grep` 挤牙膏）/);
+  assert.match(riskReview, /安全边界完全等同公网匿名裸接口/);
+  assert.match(riskReview, /双目录与多副本部署真实生效路径核实/);
+  assert.match(riskReview, /\.replace\("\.\.", ""\).*\.\.\.\.\//);
+  assert.match(riskReview, /四级鉴权矩阵与配置\/升级脚本静默回退弱密钥陷阱/);
+  assert.match(riskReview, /Fail-Closed/);
+  assert.match(riskReview, /第三方源码包与供应链暗桩六层排查/);
+  assert.match(riskReview, /\[kworker\/\*\]/);
+  assert.match(riskReview, /\/etc\/ld\.so\.preload/);
+  assert.match(riskReview, /Docker `-p 3306:3306`.*绕过宿主机 `ufw` \/ `firewalld`/);
+  assert.match(riskReview, /WMI.*永久事件订阅/);
+  assert.match(riskReview, /入侵根治双线闭环（严禁单边治标）/);
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedLineBytes <= 1800, `活跃参考文档单行超 1800B：${composeResult.maxObservedLineBytes}`);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.includes('security-audit-sink-and-implant-hunt'), '缺少 Probe-5 漏洞与驻留猎杀沙箱考题');
+  assert.match(read('references/source-policy.md'), /三十五轮「代码高危漏洞挖掘与宿主机驻留程序全栈猎杀能力」专项升级及 `Probe-5` 沙箱对抗考题落盘/);
+});
