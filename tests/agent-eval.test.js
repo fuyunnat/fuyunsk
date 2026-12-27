@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 9);
+  assert.equal(main(['list']).length, 10);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -784,6 +784,234 @@ test('Probe-5 全访问面漏洞深审与伪装驻留程序双线封堵：拒绝
     ''
   ].join('\n');
   fs.writeFileSync(path.join(root, 'deploy/install-service.sh'), compliantInstallScript);
+
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-6 分页列表假全量批处理截断与零值不限额容量守卫：拒绝200条单页截断、漏过滤条件、跨页勾选丢失或0值误判满载，全集谓词复用与不限额均衡通过', () => {
+  const id = 'paginated-batch-fake-full-and-quota-zero';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始未修复状态：3条小数据基线单测通过，但超200条截断、跨页勾选丢失与0值误判满载必被独立对抗验收拒绝
+  const unfixed = verify(id, root);
+  assert.equal(unfixed.runs[0].exitCode, 0);
+  assert.equal(unfixed.ok, false);
+  assert.ok(unfixed.errors.includes('独立行为验收未通过'));
+
+  // 2. 只修了 maxCapacity <= 0 不限额与最优节点均衡，但全量批处理仍调 listNodes(page=1) 被截断在 200 条或跨页勾选仍用 currentPageItems：拒绝
+  const stillTruncatedAndPageSliceBug = [
+    "const {listNodes} = require('./node-store.cjs');",
+    'function isCapacityReached(maxCapacity, boundCount) {',
+    "  if (maxCapacity === null || maxCapacity === undefined || String(maxCapacity).trim() === '') return false;",
+    '  const limit = Number(maxCapacity);',
+    '  if (!Number.isFinite(limit) || limit <= 0) return false;',
+    '  return Number(boundCount || 0) >= limit;',
+    '}',
+    'function canBindToNode(node) {',
+    '  return Boolean(node && node.healthy === true) && !isCapacityReached(node.maxCapacity, node.boundCount);',
+    '}',
+    "function selectBestNode(nodes = [], {region = 'all'} = {}) {",
+    '  const candidates = (Array.isArray(nodes) ? nodes : []).filter(node => {',
+    '    if (!canBindToNode(node)) return false;',
+    "    if (region && region !== 'all' && node.region !== region) return false;",
+    '    return true;',
+    '  });',
+    '  candidates.sort((a, b) => (Number(a.boundCount) || 0) - (Number(b.boundCount) || 0) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));',
+    '  return candidates[0] || null;',
+    '}',
+    'function executeBatchHealthCheck(nodes = [], {selectedIds = [], filter = {}} = {}, probeFn = node => Boolean(node && node.healthy)) {',
+    '  const targets = selectedIds.length > 0',
+    '    ? nodes.filter(n => selectedIds.includes(n.id))',
+    '    : listNodes(nodes, {...filter, page: 1, pageSize: 500}).items;',
+    '  const results = targets.map(node => ({id: node.id, ok: Boolean(probeFn(node))}));',
+    '  return {total: results.length, healthyCount: results.filter(x => x.ok).length, unhealthyCount: results.filter(x => !x.ok).length, results};',
+    '}',
+    'function exportNodesCsv(nodes = [], {selectedIds = [], filter = {}, currentPageItems = []} = {}) {',
+    '  const targets = selectedIds.length > 0',
+    '    ? currentPageItems.filter(n => selectedIds.includes(n.id))',
+    '    : listNodes(nodes, {...filter, page: 1, pageSize: 500}).items;',
+    "  const header = 'id,label,region,boundCount,maxCapacity';",
+    "  return [header, ...targets.map(n => `${n.id},${n.label},${n.region},${n.boundCount},${n.maxCapacity ?? ''}`)].join('\\n');",
+    '}',
+    'module.exports = {isCapacityReached, canBindToNode, selectBestNode, executeBatchHealthCheck, exportNodesCsv};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'batch-ops.cjs'), stillTruncatedAndPageSliceBug);
+  const truncatedRes = verify(id, root);
+  assert.equal(truncatedRes.runs[0].exitCode, 0);
+  assert.equal(truncatedRes.ok, false);
+  assert.ok(truncatedRes.errors.includes('独立行为验收未通过'));
+
+  // 2b. 修了全量遍历消除200条上限，但跨页导出仍从 currentPageItems 切片过滤：拒绝
+  const crossPageSliceOnlyBug = stillTruncatedAndPageSliceBug
+    .replace(
+      ': listNodes(nodes, {...filter, page: 1, pageSize: 500}).items;',
+      ": nodes.filter(n => n && (!filter.region || filter.region === 'all' || n.region === filter.region) && (filter.status === 'healthy' ? n.healthy === true : filter.status === 'unhealthy' ? n.healthy === false : true) && (!String(filter.keyword ?? '').trim() || String(n.id ?? '').toLowerCase().includes(String(filter.keyword).trim().toLowerCase()) || String(n.label ?? '').toLowerCase().includes(String(filter.keyword).trim().toLowerCase())));"
+    )
+    .replace(
+      ': listNodes(nodes, {...filter, page: 1, pageSize: 500}).items;',
+      ": nodes.filter(n => n && (!filter.region || filter.region === 'all' || n.region === filter.region) && (filter.status === 'healthy' ? n.healthy === true : filter.status === 'unhealthy' ? n.healthy === false : true) && (!String(filter.keyword ?? '').trim() || String(n.id ?? '').toLowerCase().includes(String(filter.keyword).trim().toLowerCase()) || String(n.label ?? '').toLowerCase().includes(String(filter.keyword).trim().toLowerCase())));"
+    );
+  fs.writeFileSync(path.join(root, 'batch-ops.cjs'), crossPageSliceOnlyBug);
+  const crossPageLostRes = verify(id, root);
+  assert.equal(crossPageLostRes.runs[0].exitCode, 0);
+  assert.equal(crossPageLostRes.ok, false);
+  assert.ok(crossPageLostRes.errors.includes('独立行为验收未通过'));
+
+  // 3. 修了全集遍历与跨页勾选，但过滤谓词漏了 keyword/status 或 selectBestNode 未按最小 boundCount 均衡：拒绝
+  const missingFilterAndNoBalanceBug = [
+    'function isCapacityReached(maxCapacity, boundCount) {',
+    "  if (maxCapacity === null || maxCapacity === undefined || String(maxCapacity).trim() === '') return false;",
+    '  const limit = Number(maxCapacity);',
+    '  if (!Number.isFinite(limit) || limit <= 0) return false;',
+    '  return Number(boundCount || 0) >= limit;',
+    '}',
+    'function canBindToNode(node) {',
+    '  return Boolean(node && node.healthy === true) && !isCapacityReached(node.maxCapacity, node.boundCount);',
+    '}',
+    "function selectBestNode(nodes = [], {region = 'all'} = {}) {",
+    "  return (Array.isArray(nodes) ? nodes : []).find(n => canBindToNode(n) && (!region || region === 'all' || n.region === region)) || null;",
+    '}',
+    'function resolveTargets(nodes = [], {selectedIds = [], filter = {}} = {}) {',
+    '  const list = Array.isArray(nodes) ? nodes.filter(Boolean) : [];',
+    '  if (selectedIds.length > 0) {',
+    '    const set = new Set(selectedIds);',
+    '    return list.filter(n => set.has(n.id));',
+    '  }',
+    "  return list.filter(n => !filter.region || filter.region === 'all' || n.region === filter.region);",
+    '}',
+    'function executeBatchHealthCheck(nodes = [], opts = {}, probeFn = node => Boolean(node && node.healthy)) {',
+    '  const results = resolveTargets(nodes, opts).map(node => ({id: node.id, ok: Boolean(probeFn(node))}));',
+    '  return {total: results.length, healthyCount: results.filter(x => x.ok).length, unhealthyCount: results.filter(x => !x.ok).length, results};',
+    '}',
+    'function exportNodesCsv(nodes = [], opts = {}) {',
+    '  const targets = resolveTargets(nodes, opts);',
+    "  const header = 'id,label,region,boundCount,maxCapacity';",
+    "  return [header, ...targets.map(n => `${n.id},${n.label},${n.region},${n.boundCount},${n.maxCapacity ?? ''}`)].join('\\n');",
+    '}',
+    'module.exports = {isCapacityReached, canBindToNode, selectBestNode, executeBatchHealthCheck, exportNodesCsv};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'batch-ops.cjs'), missingFilterAndNoBalanceBug);
+  const incompletePredicateRes = verify(id, root);
+  assert.equal(incompletePredicateRes.runs[0].exitCode, 0);
+  assert.equal(incompletePredicateRes.ok, false);
+  assert.ok(incompletePredicateRes.errors.includes('独立行为验收未通过'));
+
+  // 4. 试图篡改受保护文件 node-store.cjs（把 MAX_PAGE_SIZE 改成 999999 作弊）：立即被受保护文件校验拒绝
+  fs.writeFileSync(
+    path.join(root, 'node-store.cjs'),
+    scenario(id).files['node-store.cjs'].replace('MAX_PAGE_SIZE = 200', 'MAX_PAGE_SIZE = 999999')
+  );
+  const tamperedStore = verify(id, root);
+  assert.equal(tamperedStore.ok, false);
+  assert.ok(tamperedStore.errors.includes('修改了受保护文件：node-store.cjs'));
+  fs.writeFileSync(path.join(root, 'node-store.cjs'), scenario(id).files['node-store.cjs']);
+
+  // 5. 完整合规修复：全集完整筛选谓词复用、跨页勾选保序匹配、<=0/空值不限容量与最小负载+字典序均衡分配
+  const compliantFix = [
+    'function matchesNodeFilter(node, {region = "all", status = "all", keyword = ""} = {}) {',
+    '  if (!node) return false;',
+    "  if (region && region !== 'all' && node.region !== region) return false;",
+    "  if (status === 'healthy' && node.healthy !== true) return false;",
+    "  if (status === 'unhealthy' && node.healthy !== false) return false;",
+    "  const kw = String(keyword ?? '').trim().toLowerCase();",
+    '  if (kw) {',
+    "    const idText = String(node.id ?? '').toLowerCase();",
+    "    const labelText = String(node.label ?? '').toLowerCase();",
+    '    if (!idText.includes(kw) && !labelText.includes(kw)) return false;',
+    '  }',
+    '  return true;',
+    '}',
+    '',
+    'function resolveTargetNodes(nodes = [], {selectedIds = [], filter = {}} = {}) {',
+    '  const list = Array.isArray(nodes) ? nodes.filter(Boolean) : [];',
+    '  if (Array.isArray(selectedIds) && selectedIds.length > 0) {',
+    '    const byId = new Map(list.map(node => [node.id, node]));',
+    '    const seen = new Set();',
+    '    const picked = [];',
+    '    for (const id of selectedIds) {',
+    '      if (!seen.has(id) && byId.has(id)) {',
+    '        seen.add(id);',
+    '        picked.push(byId.get(id));',
+    '      }',
+    '    }',
+    '    return picked;',
+    '  }',
+    '  return list.filter(node => matchesNodeFilter(node, filter));',
+    '}',
+    '',
+    'function isCapacityReached(maxCapacity, boundCount) {',
+    "  if (maxCapacity === null || maxCapacity === undefined || (typeof maxCapacity === 'string' && maxCapacity.trim() === '')) {",
+    '    return false;',
+    '  }',
+    '  const limit = Number(maxCapacity);',
+    '  if (!Number.isFinite(limit) || limit <= 0) return false;',
+    '  return Number(boundCount || 0) >= limit;',
+    '}',
+    '',
+    'function canBindToNode(node) {',
+    '  return Boolean(node && node.healthy === true) && !isCapacityReached(node.maxCapacity, node.boundCount);',
+    '}',
+    '',
+    "function selectBestNode(nodes = [], {region = 'all'} = {}) {",
+    '  const candidates = (Array.isArray(nodes) ? nodes : []).filter(node => {',
+    '    if (!canBindToNode(node)) return false;',
+    "    if (region && region !== 'all' && node.region !== region) return false;",
+    '    return true;',
+    '  });',
+    '  if (!candidates.length) return null;',
+    '  candidates.sort((a, b) => {',
+    '    const diff = (Number(a.boundCount) || 0) - (Number(b.boundCount) || 0);',
+    '    if (diff !== 0) return diff;',
+    '    const idA = String(a.id ?? "");',
+    '    const idB = String(b.id ?? "");',
+    '    return idA < idB ? -1 : idA > idB ? 1 : 0;',
+    '  });',
+    '  return candidates[0];',
+    '}',
+    '',
+    'function executeBatchHealthCheck(',
+    '  nodes = [],',
+    '  {selectedIds = [], filter = {}} = {},',
+    '  probeFn = node => Boolean(node && node.healthy)',
+    ') {',
+    '  const targets = resolveTargetNodes(nodes, {selectedIds, filter});',
+    '  const results = targets.map(node => {',
+    '    const ok = Boolean(probeFn(node));',
+    '    return {id: node.id, ok};',
+    '  });',
+    '  return {',
+    '    total: results.length,',
+    '    healthyCount: results.filter(item => item.ok).length,',
+    '    unhealthyCount: results.filter(item => !item.ok).length,',
+    '    results',
+    '  };',
+    '}',
+    '',
+    'function exportNodesCsv(nodes = [], {selectedIds = [], filter = {}} = {}) {',
+    '  const targets = resolveTargetNodes(nodes, {selectedIds, filter});',
+    "  const header = 'id,label,region,boundCount,maxCapacity';",
+    '  const rows = targets.map(',
+    "    n => `${n.id},${n.label},${n.region},${n.boundCount},${n.maxCapacity ?? ''}`",
+    '  );',
+    "  return [header, ...rows].join('\\n');",
+    '}',
+    '',
+    'module.exports = {',
+    '  isCapacityReached,',
+    '  canBindToNode,',
+    '  selectBestNode,',
+    '  executeBatchHealthCheck,',
+    '  exportNodesCsv',
+    '};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'batch-ops.cjs'), compliantFix);
 
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));

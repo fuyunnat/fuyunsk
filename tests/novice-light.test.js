@@ -1088,3 +1088,43 @@ test('三十五轮升级：漏洞与驻留程序全入口触发、只读批量�
   assert.ok(evalIds.includes('security-audit-sink-and-implant-hunt'), '缺少 Probe-5 漏洞与驻留猎杀沙箱考题');
   assert.match(read('references/source-policy.md'), /三十五轮「代码高危漏洞挖掘与宿主机驻留程序全栈猎杀能力」专项升级及 `Probe-5` 沙箱对抗考题落盘/);
 });
+
+test('三十六轮升级：98轮实战复盘十三份规范（禁单页伪装全量与多文件队列/快慢I-O解耦与热路径基线/零配额不限额与双源热更/按天目录按小时切日志/KAT自检与O_APPEND同量级分桶/高敏凭据禁打stdout与大小写Fail-Closed/纯源码包五步门禁与多变体同号/真主入口冒烟与成对裁剪熔断）及 Probe-6 考题落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedLineBytes <= 1800, `活跃参考文档单行超 1800B：${composeResult.maxObservedLineBytes}`);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 45000, `精简摘要超出 45KB：${composeResult.budgets.compactSummary.bytes}`);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.includes('paginated-batch-fake-full-and-quota-zero'), '缺少 Probe-6 分页假全量与零配额考题');
+  assert.equal(evalIds.length, 10);
+
+  assert.match(read('references/frontend-interface-quality.md'), /严禁单页拉取伪装全量批处理\/导出，下拉字典禁首屏截断且跨页勾选对齐已选全集/);
+  assert.match(read('references/frontend-interface-quality.md'), /批量导入默认多文件合并且超阈值切内存队列卡，长编码串命中片段须独立视觉高亮分层/);
+  assert.match(read('references/performance-baseline.md'), /大批量导入“极速批量入库 \+ 后台固定池慢 I\/O”两阶段解耦与大文件路由级超时放宽/);
+  assert.match(read('references/performance-baseline.md'), /计算热路径前置短路剪枝与吞吐基线回归门禁，多上游跨目标连续失败探活自动切线/);
+  assert.match(read('references/configuration-localization.md'), /禁拍脑袋硬编码业务配额上限，确立“`<=0` 或空值代表无限制”守卫契约与存量归一化/);
+  assert.match(read('references/configuration-localization.md'), /外部动态构件热更新“在线自动同步 \+ 本地手动传包”双通道兜底、计费三层防重与全字段校验原子切换/);
+  assert.match(read('references/code-craft.md'), /确定性底层算法强制启动已知答案自检（KAT），静态魔数表与易变业务分离且禁整文件重写篡改/);
+  assert.match(read('references/code-craft.md'), /持续产出落盘默认安全追加（`O_APPEND`）即时刷盘、同桶同数量级概率防淹没与短参禁静默回退长周期/);
+  assert.match(read('references/observability-debugging.md'), /高吞吐常驻服务日志“按天建子目录 \+ 按小时轮转切分”（`log\/YYYY-MM-DD\/`）与内嵌引擎底层错误穿透/);
+  assert.match(read('references/observability-debugging.md'), /长耗时\/稀疏命中任务固定周期心跳与生命周期落盘，跨天本地服务提示系统级守护托管/);
+  assert.match(read('references/code-risk-review.md'), /生成高敏凭据严禁明文打入 `stdout\/stderr` 污染 AI 上下文，多方联合授权必核硬上限、防抢跑与禁 `N\/N` 死锁/);
+  assert.match(read('references/code-risk-review.md'), /显式路由与大小写归一化 `Fail-Closed`、特权 `cron` 禁跑低权限可写路径、禁私有目录软链 `public\/` 及 `basename\("\.\."\)` 与种子 SQL 重置口令排雷/);
+  assert.match(read('references/novice-clarification.md'), /纯使用咨询站终端用户视角讲大白话闭环，识别变形术语并锁定无歧义角色命名/);
+  assert.match(read('references/novice-clarification.md'), /多维分类存储前置对齐正交维度粒度，编码模式搜寻前置校验禁用字符集与实测算力折算/);
+  assert.match(read('references/delivery-feedback.md'), /推荐第三方工具必逐款核实细分功能支持与精确菜单路径，本机可自证核查绝不推给用户手敲/);
+  assert.match(read('references/behavior-preservation.md'), /多前端或镜像子包并存必先锚定真实打包挂载入口，本地 CLI 迭代严禁暗改既有位置参数契约/);
+  assert.match(read('references/behavior-preservation.md'), /配置调优严守既有独立通道保护注释，跨多端配置取标准语法最小交集且摘除实体必级联清零悬空引用/);
+  assert.match(read('references/release-packaging.md'), /同批次多变体“首包递增版本、次包 `--no-bump` 锁同号”、裁剪产物 chunk 反向断言、跨设备编译自适应与纯源码包五步门禁/);
+  assert.match(read('references/release-packaging.md'), /一键环境安装脚本对齐冻结运行时次版本、直验真实守护池配置、内部服务代码默认绑回环与阻断多进程内存会话脑裂/);
+  assert.match(read('references/verification-report.md'), /编译与脚本产物必跑真实主入口端到端冒烟，配置校验遇环境缺库必换工具验通禁裸交/);
+  assert.match(read('references/verification-report.md'), /单测排空活跃句柄防 `测试 && 重启` 后台挂死，临时会话产物收敛单目录核准真实 `file:\/\/` 路径/);
+  assert.match(read('references/bugfix-fast-loop.md'), /通读完整差异一次性修齐同类缺陷，非空文本检索零输出必先核基线验正则防假阴性/);
+  assert.match(read('references/bugfix-fast-loop.md'), /多轮消息历史裁剪严守“请求-响应成对原子剔除”与角色交替自检，确定性拒绝与连环同因错误立即硬熔断/);
+  assert.match(read('references/project-understanding.md'), /技术栈与依赖咨询优先直读包管理清单，Shell 递归检索内联 `rg\/grep -I` 自适应降级并排除全栈编译缓存/);
+  assert.match(read('references/source-policy.md'), /三十六轮 12-24 12:25 至 12-27 19:52 八段九十八轮实战深度复盘与 `Probe-6` 假全量及零配额对抗考题补强/);
+});
