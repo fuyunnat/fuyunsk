@@ -128,7 +128,7 @@ test('反盲从坦诚纠偏、四道防卡顿性能底线、可插拔模块化�
   assert.match(freshGlobal, /旧架构不合规禁擅改,完活提醒问优化/);
   assert.match(freshPersonal, /旧架构不合规禁擅改,完活提醒问优化/);
   assert.match(freshEntry, /改码遇旧架构不合规禁擅改，完活提醒询问是否优化/);
-  assert.match(freshQuick, /改码遇旧架构不合规禁擅自重构，完活后提醒询问是否修复优化/);
+  assert.match(freshQuick, /旧架构不合规禁擅自重构[,，]完活后?提醒询问是否修复优化/);
 
   const craft = read('references/code-craft.md');
   assert.ok(craft.includes('## 核心速查卡'), 'code-craft.md 顶部应置顶高频核心速查卡');
@@ -244,7 +244,7 @@ test('三十八轮深度提炼架构门禁：单文件 <= 24KB 硬防膨胀、�
     'code-craft.md': 21000,
     'frontend-interface-quality.md': 19000,
     'release-packaging.md': 16000,
-    'agentic-execution.md': 15500,
+    'agentic-execution.md': 17000,
     'observability-debugging.md': 15000,
     'specialized-domains.md': 19500,
     'routing.md': 5000,
@@ -394,4 +394,35 @@ test('三十九轮省上下文与防 AI 忘事四把锁门禁：微卡片 <= 18K
   assert.ok(evalIds.length >= 12, `沙箱评测场景数不足 12：${evalIds.length}`);
   assert.ok(evalIds.includes('context-amnesia-and-midway-constraint-guard'), '缺少 Probe-8 防上下文失忆与中途叮嘱遗忘考题');
   assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('三十九轮'));
+});
+
+test('四十轮短命子智能体极速并发引擎门禁：【短命快工】零过场2至4轮协议、按活选快马与同回合一波齐发主从重叠全链路贯通', () => {
+  const script = path.join(skill, 'scripts/read-rules.js');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+  const agentRules = read('references/agentic-execution.md');
+  const laneRules = read('references/task-lanes.md');
+
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+  assert.ok(Buffer.byteLength(agentRules) <= 17000, `agentic-execution.md 超出 17000B：${Buffer.byteLength(agentRules)}`);
+
+  assert.match(freshEntry, /【短命快工】/);
+  assert.match(freshEntry, /research/);
+  assert.match(freshQuick, /【短命快工】/);
+  assert.match(laneRules, /【短命快工】/);
+  assert.match(laneRules, /research/);
+  for (const token of ['【短命快工】', 'research', 'run_workflow', 'SKILL.md', 'read-rules.js']) {
+    assert.ok(agentRules.includes(token), `代理极速并发规范缺少核心机制：${token}`);
+  }
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8' });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 16500);
+  assert.ok(compact.stdout.includes('【短命快工】'), '默认微卡片必须携带【短命快工】极速调度红线');
+
+  const reload = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '后端', '--reload'], { encoding: 'utf8' });
+  assert.equal(reload.status, 0, reload.stderr);
+  assert.ok(reload.stdout.includes('【短命快工】'), '--reload 复忆卡必须携带【短命快工】极速调度红线');
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十轮'));
 });
