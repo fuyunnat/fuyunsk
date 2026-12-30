@@ -54,12 +54,13 @@ const domains = {
   '漏洞': { topics: ['依赖', '安全', '日志', '审计', '验证', '报告'], ids: ['05-00'], references: ['code-risk-review.md'] },
   '驻留': { topics: ['依赖', '安全', '日志', '审计', '验证', '报告'], ids: ['05-00'], references: ['code-risk-review.md'] },
   '内容': { topics: ['内容'], references: ['content-writing-quality.md'] },
+  '高阶专项': { topics: ['后端', '性能', '安全', '验证'], references: ['specialized-domains.md'] },
 };
 const referenceNames = new Set([
   'novice-clarification.md', 'preflight-decision.md', 'behavior-preservation.md', 'database-upgrade-safety.md', 'bugfix-fast-loop.md', 'upstream-sync.md', 'seo-engineering.md', 'parallel-template-development.md', 'planning-persistence.md', 'agentic-execution.md', 'frontend-design-intelligence.md', 'code-craft.md', 'proven-engineering-methods.md', 'configuration-localization.md', 'task-lanes.md', 'context-memory-continuity.md', 'frontend-interface-quality.md', 'ui-design-workflow.md',
   'wrapped-workspace-ui.md', 'fuyun-ui-scaffold.md', 'observability-debugging.md', 'performance-baseline.md', 'release-packaging.md', 'delivery-feedback.md', 'design-testing.md', 'diagnosis-feedback-loop.md',
   'code-risk-review.md', 'content-writing-quality.md', 'spec-review.md', 'git-team-delivery.md', 'frontend-delivery-loop.md', 'ui-visual-verification.md',
-  'project-understanding.md', 'source-policy.md', 'project-migration.md', 'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'workflow-progress-panel.md', 'task-card.md', 'verification-report.md', 'qa-acceptance.md',
+  'project-understanding.md', 'source-policy.md', 'project-migration.md', 'workflow-checklist.md', 'bounded-completion.md', 'project-write-boundary.md', 'workflow-progress-panel.md', 'task-card.md', 'verification-report.md', 'qa-acceptance.md', 'specialized-domains.md',
 ]);
 const codeCraftStages = new Set(['小改', '实现']);
 const nonCodeDomains = new Set(['内容', '规划清单', '进度面板', 'QA']);

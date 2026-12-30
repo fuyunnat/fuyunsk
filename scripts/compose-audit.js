@@ -8,11 +8,11 @@ const { spawnSync } = require('node:child_process');
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_MAX_LINE_BYTES = 1800;
+const DEFAULT_MAX_FILE_BYTES = 24000;
 const EXCLUDED_REFERENCES = [
   'source-original.md',
   'source-speed.md',
   'full-production-engineering.md',
-  'source-policy.md',
 ];
 
 function resolveAuditOptions(input = {}) {
@@ -36,6 +36,7 @@ function resolveAuditOptions(input = {}) {
   const skillDir = path.resolve(explicitSkill || path.join(rootDir, 'skills/production-engineering'));
   const referencesDir = path.resolve(explicitRefs || path.join(skillDir, 'references'));
   const maxLineBytes = Number.isFinite(input.maxLineBytes) ? input.maxLineBytes : DEFAULT_MAX_LINE_BYTES;
+  const maxFileBytes = Number.isFinite(input.maxFileBytes) ? input.maxFileBytes : DEFAULT_MAX_FILE_BYTES;
   const excluded = new Set(input.excludedFiles || input.exclude || EXCLUDED_REFERENCES);
   const requireAllBudgets = input.checkBudgets === true || (!isIsolatedRefDir && input.checkBudgets !== false && rootDir === DEFAULT_REPO_ROOT);
   const checkAvailableBudgets = input.checkBudgets !== false;
@@ -45,6 +46,7 @@ function resolveAuditOptions(input = {}) {
     skillDir,
     referencesDir,
     maxLineBytes,
+    maxFileBytes,
     excluded,
     isIsolatedRefDir,
     requireAllBudgets,
@@ -85,6 +87,7 @@ function auditCompose(input = {}) {
   const opts = resolveAuditOptions(input);
   const violations = [];
   let maxObservedLineBytes = 0;
+  let maxObservedFileBytes = 0;
 
   if (!fs.existsSync(opts.referencesDir)) {
     throw new Error(`参考规范目录不存在：${opts.referencesDir}`);
@@ -98,6 +101,17 @@ function auditCompose(input = {}) {
     const fullPath = path.join(opts.referencesDir, fileName);
     const stat = fs.statSync(fullPath);
     if (!stat.isFile()) continue;
+
+    if (stat.size > maxObservedFileBytes) maxObservedFileBytes = stat.size;
+    if (stat.size > opts.maxFileBytes) {
+      violations.push({
+        rule: 'max-file-bytes',
+        file: fileName,
+        bytes: stat.size,
+        limit: opts.maxFileBytes,
+        message: `${fileName} 单文件 ${stat.size}B 超过防复胖上限 ${opts.maxFileBytes}B`,
+      });
+    }
 
     const text = fs.readFileSync(fullPath, 'utf8');
     const lines = text.split(/\r?\n/);
@@ -271,6 +285,7 @@ function auditCompose(input = {}) {
   return {
     ok: violations.length === 0,
     maxObservedLineBytes,
+    maxObservedFileBytes,
     budgets,
     violations,
   };
@@ -292,6 +307,10 @@ function parseCliArgs(argv) {
       const val = Number(argv[++i]);
       if (!Number.isFinite(val) || val <= 0) throw new Error('非法 --max-line-bytes 参数');
       opts.maxLineBytes = val;
+    } else if (arg === '--max-file-bytes') {
+      const val = Number(argv[++i]);
+      if (!Number.isFinite(val) || val <= 0) throw new Error('非法 --max-file-bytes 参数');
+      opts.maxFileBytes = val;
     } else if (!arg.startsWith('--') && !opts.referencesDir && !opts.rootDir) {
       return arg;
     } else {
@@ -313,4 +332,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { auditCompose, EXCLUDED_REFERENCES, DEFAULT_MAX_LINE_BYTES };
+module.exports = { auditCompose, EXCLUDED_REFERENCES, DEFAULT_MAX_LINE_BYTES, DEFAULT_MAX_FILE_BYTES };

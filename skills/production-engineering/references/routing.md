@@ -1,20 +1,20 @@
 # 原文执行路由
 
-只选范围，不重复执行规则；阶段/领域已知即同批读：
+只选范围，阶段/领域已知同批读：
 
 ```bash
 node <技能目录>/scripts/read-rules.js --stage 实现 --topic 前端,接口
 node <技能目录>/scripts/read-rules.js --id 04-04
 ```
 
-默认输出精简摘要,全文加 `--full`;无Node.js读文件,不装依赖。旧主题/编号不变;第九章带 `frontend-stack.md`。已读未变规则复用;缺失或边界变化才补读。独立只读同批做,依赖链和共享写入顺序做;源码/Git/运行事实核实。例外见 `source-policy.md`;读取器不扫项目、不写、不恢复任务。
+默认输出精简摘要,全文加 `--full`;无Node读文件,不装依赖。旧主题/编号不变;第九章带 `frontend-stack.md`。已读未变复用,边界变才补读;独立只读同批做,共享写入顺序做,核源码/Git/运行事实。例外见 `source-policy.md`;读取器不扫项目、不写、不恢复。
 
 ## 领域路由
 
 | 主题 | 原文范围；专项 |
 | --- | --- |
 | 实施写入（仅补记录除外） | 工作流程门禁；`preflight-decision.md`、`workflow-checklist.md`、`bounded-completion.md`、`project-write-boundary.md` |
-| 仅补进度/交接/测试回执 | `--stage 记录收尾`；相关实现未变才用，见 `workflow-checklist.md` |
+| 仅补进度/交接/测试回执 | `--stage 记录收尾`；实现未变才用，见 `workflow-checklist.md` |
 | 通用/明确局部小改 | 零/一/二/三及六/七/二十适用部分 |
 | Bug、报错、功能异常且用户要求修复 | 六/七/二十；先 `bugfix-fast-loop.md`；只有升级条件才读 `diagnosis-feedback-loop.md` |
 | 二开/派生项目同步上游、官方修复或新功能 | 六/七/二十；`upstream-sync.md` |
@@ -27,7 +27,7 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 | 后台可调业务参数/配置化 | 十五及实现/验证；`configuration-localization.md` |
 | 打包/发布产物 | `release-packaging.md` |
 | 对接/长任务反馈 | `delivery-feedback.md` |
-| 前端与后台 | 六/七/九/二十；页面加载 `frontend-delivery-loop.md`；`frontend-stack.md`、无前端/参考 fuyun-ui 用 `fuyun-ui-scaffold.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`、配置 |
+| 前端与后台 | 六/七/九/二十；页面加载 `frontend-delivery-loop.md`；`frontend-stack.md`、无前端/参考用 `fuyun-ui-scaffold.md`、`frontend-interface-quality.md`、`ui-design-workflow.md`、配置 |
 | 前端交付 | 前端/接口/验证/Git；`frontend-delivery-loop.md` |
 | 视觉设计 | 前端/验证；`frontend-design-intelligence.md` |
 | UI视觉验证 | 前端/验证；`ui-visual-verification.md` |
@@ -42,8 +42,9 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 | 任务续航/整项目迁移 | 二章六节；`context-memory-continuity.md`；整项目重写另读迁移专项 |
 | 大型多阶段/独立复核 | 六/七/二十/二十二/二十三；`agentic-execution.md`、`spec-review.md` |
 | 项目理解/完成报告 | 零/一/二与适用领域、二十至二十四；`project-understanding.md` |
+| 高阶专项（协议仿真/密码学/原生桌面/虚拟沙箱） | `--topic 高阶专项`；按需选 `specialized-domains.md` |
 
-交叉领域取并集，不漏权限、幂等和接口。写代码默认应用专业代码工艺 `code-craft.md`；纯文档/只读不加载。复杂业务的维护注释与错误处理在该专项，不再复制到入口。
+交叉领域取并集，不漏权限、幂等与接口。写代码默认应用专业代码工艺 `code-craft.md`；纯文档/只读不加载，维护注释与错误处理见该专项。
 
 ## 专项选择
 
@@ -51,7 +52,7 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 
 公开可索引前台新建/大改按需做轻量 SEO Guard；明确 SEO 才完整加载，后台不审计全站。配置化区分启动值/运营值，文案沿用 i18n；上游同步只吸收已确认目标，收尾见 bounded-completion。
 
-多个独立任务有并行收益时主动用子智能体，按 `agentic-execution.md` 分工和汇总。普通小改不增加这一层。
+多独立任务有并行收益时主动用子智能体，按 `agentic-execution.md` 分工汇总。普通小改不增加这一层。
 
 ## Git 按阶段读取
 
@@ -59,4 +60,4 @@ node <技能目录>/scripts/read-rules.js --id 04-04
 
 生产日志是交付能力：严禁无日志哑巴项目，新写项目与服务必落 `log/`，失败路径无日志不能交付。每次启动新建带时间戳文件，见 `observability-debugging.md`。
 
-原稿与授权见 source-policy；`rules-speed/01-01.md`、`01-02.md` 保留组织/回归补充。外部方法按需选 `design-testing.md`、`proven-engineering-methods.md`；来源维护才读 `upstream-notes.md`。
+原稿与授权见 source-policy；`rules-speed/01-01.md`、`01-02.md` 保组织/回归补充。按需选 `design-testing.md`、`proven-engineering-methods.md`；来源维护读 `upstream-notes.md`。
