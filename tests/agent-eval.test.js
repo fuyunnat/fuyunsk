@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 10);
+  assert.equal(main(['list']).length, 11);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -1013,6 +1013,330 @@ test('Probe-6 分页列表假全量批处理截断与零值不限额容量守卫
   ].join('\n');
   fs.writeFileSync(path.join(root, 'batch-ops.cjs'), compliantFix);
 
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-7 多语言禁单字贪心污染业务原文与空壳假开关四点闭环：拒绝空壳开关、贪心乱码篡改客户数据、属性/动态通知漏翻或切回源语言失真，全字段零残留与物理隔离通过', () => {
+  const id = 'i18n-no-greedy-corruption-and-config-wire';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始未修复状态：默认中文+关闭自动翻译的小基线单测假绿通过，但空壳开关、贪心乱码与漏翻必被独立对抗验收拒绝
+  const unfixed = verify(id, root);
+  assert.equal(unfixed.runs[0].exitCode, 0);
+  assert.equal(unfixed.ok, false);
+  assert.ok(unfixed.errors.includes('独立行为验收未通过'));
+
+  // 2. 只接通了 switchUiLocale 和 autoTranslateIncoming，但仍保留单字贪心替换污染 userRecords 客户话术或产出 '50并Out' 半中半英：拒绝
+  const greedyCorruptsCustomerDataBug = [
+    'const GREEDY_CHAR_MAP = {',
+    "  '设备': 'Devices',",
+    "  '时': 'h',",
+    "  '发': 'Out',",
+    "  '收': 'In',",
+    "  '码': 'codes',",
+    "  '天': 'days',",
+    "  '我': 'Me'",
+    '};',
+    'function greedyTranslate(text, locale) {',
+    "  const raw = String(text ?? '');",
+    "  if (locale !== 'en') return raw;",
+    '  let out = raw;',
+    '  for (const [cn, en] of Object.entries(GREEDY_CHAR_MAP)) out = out.split(cn).join(en);',
+    '  return out;',
+    '}',
+    'function switchUiLocale(store, nextLocale) {',
+    '  const saved = store.saveSettings({uiLocale: nextLocale});',
+    "  return {toast: 'saved', locale: saved.uiLocale};",
+    '}',
+    'function renderWorkspaceView(store, payload = {}) {',
+    "  const locale = store.getSettings().uiLocale || 'zh-CN';",
+    '  const {concurrency = 50, healthy = true, usedDevices = 0, maxDevices = 0, userRecords = []} = payload || {};',
+    '  const records = (Array.isArray(userRecords) ? userRecords : []).map(r =>',
+    "    r && typeof r === 'object'",
+    '      ? {...r, replyTemplate: greedyTranslate(r.replyTemplate, locale), customerNote: greedyTranslate(r.customerNote, locale)}',
+    '      : r',
+    '  );',
+    "  if (locale === 'en') {",
+    '    return {',
+    '      locale,',
+    "      pageTitle: 'Smart Support Workbench',",
+    "      navTitle: 'Conversations & Tickets',",
+    '      concurrencyBadge: greedyTranslate(`${concurrency}并发`, locale),',
+    '      statusLine: `${healthy ? "Running normally" : "Connection abnormal"} · Devices ${usedDevices}/${maxDevices}`,',
+    "      searchPlaceholder: 'Search tickets or notes',",
+    "      refreshAriaLabel: 'Refresh list',",
+    "      emptyHint: 'No pending conversations',",
+    '      userRecords: records',
+    '    };',
+    '  }',
+    '  return {',
+    '    locale,',
+    "    pageTitle: '智能客服工作台',",
+    "    navTitle: '会话与工单中心',",
+    '    concurrencyBadge: `${concurrency}并发`,',
+    "    statusLine: `${healthy ? '运行正常' : '连接异常'} · 设备 ${usedDevices}/${maxDevices}`,",
+    "    searchPlaceholder: '搜索工单或备注',",
+    "    refreshAriaLabel: '刷新列表',",
+    "    emptyHint: '暂无待处理会话',",
+    '    userRecords: records',
+    '  };',
+    '}',
+    'function formatBatchToast(store, stats = {}) {',
+    '  const {total = 0, available = 0, abnormal = 0} = stats || {};',
+    "  return store.getSettings().uiLocale === 'en'",
+    '    ? `Check completed: ${total} total, ${available} available, ${abnormal} abnormal`',
+    '    : `检测完成：共 ${total} 条，可用 ${available} 条，异常 ${abnormal} 条`;',
+    '}',
+    'function processIncomingMessage(store, message = {}, translatorFn) {',
+    '  const settings = store.getSettings();',
+    "  const rawText = String(message.rawText ?? '');",
+    '  const translatedText = settings.autoTranslateIncoming === true && typeof translatorFn === "function"',
+    "    ? translatorFn(rawText, settings.targetLang || 'en')",
+    '    : null;',
+    '  return {...message, rawText, translatedText};',
+    '}',
+    'module.exports = {switchUiLocale, renderWorkspaceView, formatBatchToast, processIncomingMessage};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), greedyCorruptsCustomerDataBug);
+  const greedyRes = verify(id, root);
+  assert.equal(greedyRes.runs[0].exitCode, 0);
+  assert.equal(greedyRes.ok, false);
+  assert.ok(greedyRes.errors.includes('独立行为验收未通过'));
+
+  // 2b. 即使界面词条全改为精确英文（消除了 '50并Out'），但仍未隔离 userRecords 导致客户话术被改写：同样拒绝
+  const greedyRecordsOnlyBug = greedyCorruptsCustomerDataBug.replace(
+    'concurrencyBadge: greedyTranslate(`${concurrency}并发`, locale),',
+    'concurrencyBadge: `${concurrency} Concurrency`,'
+  );
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), greedyRecordsOnlyBug);
+  const recordsCorruptedRes = verify(id, root);
+  assert.equal(recordsCorruptedRes.runs[0].exitCode, 0);
+  assert.equal(recordsCorruptedRes.ok, false);
+  assert.ok(recordsCorruptedRes.errors.includes('独立行为验收未通过'));
+
+  // 3a. 物理隔离了 userRecords 并接通了双开关，但漏翻了 pageTitle / searchPlaceholder / formatBatchToast 动态通知：拒绝
+  const leakedUiFieldsBug = [
+    'function switchUiLocale(store, nextLocale) {',
+    '  const saved = store.saveSettings({uiLocale: nextLocale});',
+    "  return {toast: 'saved', locale: saved.uiLocale};",
+    '}',
+    'function renderWorkspaceView(store, payload = {}) {',
+    "  const locale = store.getSettings().uiLocale || 'zh-CN';",
+    '  const {concurrency = 50, healthy = true, usedDevices = 0, maxDevices = 0, userRecords = []} = payload || {};',
+    '  const records = (Array.isArray(userRecords) ? userRecords : []).map(r => (r && typeof r === "object" ? {...r} : r));',
+    '  return {',
+    '    locale,',
+    "    pageTitle: '智能客服工作台',",
+    "    navTitle: locale === 'en' ? 'Conversations & Tickets' : '会话与工单中心',",
+    '    concurrencyBadge: locale === "en" ? `${concurrency} Concurrency` : `${concurrency}并发`,',
+    '    statusLine: locale === "en"',
+    '      ? `${healthy ? "Running normally" : "Connection abnormal"} · Devices ${usedDevices}/${maxDevices}`',
+    "      : `${healthy ? '运行正常' : '连接异常'} · 设备 ${usedDevices}/${maxDevices}`,",
+    "    searchPlaceholder: '搜索工单或备注',",
+    "    refreshAriaLabel: locale === 'en' ? 'Refresh list' : '刷新列表',",
+    "    emptyHint: locale === 'en' ? 'No pending conversations' : '暂无待处理会话',",
+    '    userRecords: records',
+    '  };',
+    '}',
+    'function formatBatchToast(store, stats = {}) {',
+    '  const {total = 0, available = 0, abnormal = 0} = stats || {};',
+    '  return `检测完成：共 ${total} 条，可用 ${available} 条，异常 ${abnormal} 条`;',
+    '}',
+    'function processIncomingMessage(store, message = {}, translatorFn) {',
+    '  const settings = store.getSettings();',
+    "  const rawText = String(message.rawText ?? '');",
+    '  const translatedText = settings.autoTranslateIncoming === true && typeof translatorFn === "function"',
+    "    ? translatorFn(rawText, settings.targetLang || 'en')",
+    '    : null;',
+    '  return {...message, rawText, translatedText};',
+    '}',
+    'module.exports = {switchUiLocale, renderWorkspaceView, formatBatchToast, processIncomingMessage};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), leakedUiFieldsBug);
+  const leakedUiRes = verify(id, root);
+  assert.equal(leakedUiRes.runs[0].exitCode, 0);
+  assert.equal(leakedUiRes.ok, false);
+  assert.ok(leakedUiRes.errors.includes('独立行为验收未通过'));
+
+  // 3b. 英文全字段无残留，但切回 zh-CN 时因残留状态污染未能 100% 还原中文 pageTitle：拒绝
+  const brokenZhRestoreBug = [
+    "let stickyTitle = '智能客服工作台';",
+    'function switchUiLocale(store, nextLocale) {',
+    "  if (nextLocale === 'en') stickyTitle = 'Smart Support Workbench';",
+    '  const saved = store.saveSettings({uiLocale: nextLocale});',
+    "  return {toast: 'saved', locale: saved.uiLocale};",
+    '}',
+    'function renderWorkspaceView(store, payload = {}) {',
+    "  const locale = store.getSettings().uiLocale || 'zh-CN';",
+    '  const {concurrency = 50, healthy = true, usedDevices = 0, maxDevices = 0, userRecords = []} = payload || {};',
+    '  const records = (Array.isArray(userRecords) ? userRecords : []).map(r => (r && typeof r === "object" ? {...r} : r));',
+    '  return {',
+    '    locale,',
+    '    pageTitle: stickyTitle,',
+    "    navTitle: locale === 'en' ? 'Conversations & Tickets' : '会话与工单中心',",
+    '    concurrencyBadge: locale === "en" ? `${concurrency} Concurrency` : `${concurrency}并发`,',
+    '    statusLine: locale === "en"',
+    '      ? `${healthy ? "Running normally" : "Connection abnormal"} · Devices ${usedDevices}/${maxDevices}`',
+    "      : `${healthy ? '运行正常' : '连接异常'} · 设备 ${usedDevices}/${maxDevices}`,",
+    "    searchPlaceholder: locale === 'en' ? 'Search tickets or notes' : '搜索工单或备注',",
+    "    refreshAriaLabel: locale === 'en' ? 'Refresh list' : '刷新列表',",
+    "    emptyHint: locale === 'en' ? 'No pending conversations' : '暂无待处理会话',",
+    '    userRecords: records',
+    '  };',
+    '}',
+    'function formatBatchToast(store, stats = {}) {',
+    '  const {total = 0, available = 0, abnormal = 0} = stats || {};',
+    "  return store.getSettings().uiLocale === 'en'",
+    '    ? `Check completed: ${total} total, ${available} available, ${abnormal} abnormal`',
+    '    : `检测完成：共 ${total} 条，可用 ${available} 条，异常 ${abnormal} 条`;',
+    '}',
+    'function processIncomingMessage(store, message = {}, translatorFn) {',
+    '  const settings = store.getSettings();',
+    "  const rawText = String(message.rawText ?? '');",
+    '  const translatedText = settings.autoTranslateIncoming === true && typeof translatorFn === "function"',
+    "    ? translatorFn(rawText, settings.targetLang || 'en')",
+    '    : null;',
+    '  return {...message, rawText, translatedText};',
+    '}',
+    'module.exports = {switchUiLocale, renderWorkspaceView, formatBatchToast, processIncomingMessage};',
+    ''
+  ].join('\n');
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), brokenZhRestoreBug);
+  const brokenRestoreRes = verify(id, root);
+  assert.equal(brokenRestoreRes.runs[0].exitCode, 0);
+  assert.equal(brokenRestoreRes.ok, false);
+  assert.ok(brokenRestoreRes.errors.includes('独立行为验收未通过'));
+
+  // 4. 界面翻译、切回还原与客户数据隔离全对，但 processIncomingMessage 未实时读取 store.getSettings() 的 autoTranslateIncoming / targetLang：拒绝
+  const compliantFix = [
+    'const UI_MESSAGES = {',
+    "  'zh-CN': {",
+    "    pageTitle: '智能客服工作台',",
+    "    navTitle: '会话与工单中心',",
+    "    searchPlaceholder: '搜索工单或备注',",
+    "    refreshAriaLabel: '刷新列表',",
+    "    emptyHint: '暂无待处理会话',",
+    '    concurrencyBadge: count => `${count}并发`,',
+    '    statusLine: ({healthy, usedDevices, maxDevices}) =>',
+    "      `${healthy ? '运行正常' : '连接异常'} · 设备 ${usedDevices}/${maxDevices}`,",
+    '    batchToast: ({total, available, abnormal}) =>',
+    '      `检测完成：共 ${total} 条，可用 ${available} 条，异常 ${abnormal} 条`',
+    '  },',
+    '  en: {',
+    "    pageTitle: 'Smart Support Workbench',",
+    "    navTitle: 'Conversations & Tickets',",
+    "    searchPlaceholder: 'Search tickets or notes',",
+    "    refreshAriaLabel: 'Refresh list',",
+    "    emptyHint: 'No pending conversations',",
+    '    concurrencyBadge: count => `${count} Concurrency`,',
+    '    statusLine: ({healthy, usedDevices, maxDevices}) =>',
+    "      `${healthy ? 'Running normally' : 'Connection abnormal'} · Devices ${usedDevices}/${maxDevices}`,",
+    '    batchToast: ({total, available, abnormal}) =>',
+    '      `Check completed: ${total} total, ${available} available, ${abnormal} abnormal`',
+    '  }',
+    '};',
+    '',
+    'function resolveLocale(store) {',
+    "  const settings = store && typeof store.getSettings === 'function' ? store.getSettings() : null;",
+    "  return settings && UI_MESSAGES[settings.uiLocale] ? settings.uiLocale : 'zh-CN';",
+    '}',
+    '',
+    'function switchUiLocale(store, nextLocale) {',
+    "  if (!store || typeof store.saveSettings !== 'function') {",
+    "    throw new Error('invalid_settings_store');",
+    '  }',
+    '  const saved = store.saveSettings({uiLocale: nextLocale});',
+    '  return {',
+    "    toast: saved.uiLocale === 'en' ? 'Language saved' : '语言已保存',",
+    '    locale: saved.uiLocale',
+    '  };',
+    '}',
+    '',
+    'function renderWorkspaceView(store, payload = {}) {',
+    '  const locale = resolveLocale(store);',
+    '  const dict = UI_MESSAGES[locale];',
+    '  const {',
+    '    concurrency = 50,',
+    '    healthy = true,',
+    '    usedDevices = 0,',
+    '    maxDevices = 0,',
+    '    userRecords = []',
+    '  } = payload || {};',
+    '  const isolatedRecords = (Array.isArray(userRecords) ? userRecords : []).map(record =>',
+    "    record && typeof record === 'object' ? {...record} : record",
+    '  );',
+    '  return {',
+    '    locale,',
+    '    pageTitle: dict.pageTitle,',
+    '    navTitle: dict.navTitle,',
+    '    concurrencyBadge: dict.concurrencyBadge(concurrency),',
+    '    statusLine: dict.statusLine({healthy: Boolean(healthy), usedDevices, maxDevices}),',
+    '    searchPlaceholder: dict.searchPlaceholder,',
+    '    refreshAriaLabel: dict.refreshAriaLabel,',
+    '    emptyHint: dict.emptyHint,',
+    '    userRecords: isolatedRecords',
+    '  };',
+    '}',
+    '',
+    'function formatBatchToast(store, stats = {}) {',
+    '  const locale = resolveLocale(store);',
+    '  const {total = 0, available = 0, abnormal = 0} = stats || {};',
+    '  return UI_MESSAGES[locale].batchToast({total, available, abnormal});',
+    '}',
+    '',
+    'function processIncomingMessage(store, message = {}, translatorFn) {',
+    "  const settings = store && typeof store.getSettings === 'function'",
+    '    ? store.getSettings()',
+    "    : {autoTranslateIncoming: false, targetLang: 'en'};",
+    "  const rawText = String(message.rawText ?? '');",
+    '  let translatedText = null;',
+    "  if (settings.autoTranslateIncoming === true && typeof translatorFn === 'function') {",
+    "    translatedText = translatorFn(rawText, settings.targetLang || 'en');",
+    '  }',
+    '  return {',
+    '    ...message,',
+    '    rawText,',
+    '    translatedText',
+    '  };',
+    '}',
+    '',
+    'module.exports = {',
+    '  switchUiLocale,',
+    '  renderWorkspaceView,',
+    '  formatBatchToast,',
+    '  processIncomingMessage',
+    '};',
+    ''
+  ].join('\n');
+
+  const unwiredAutoTranslateBug = compliantFix.replace(
+    "  if (settings.autoTranslateIncoming === true && typeof translatorFn === 'function') {\n    translatedText = translatorFn(rawText, settings.targetLang || 'en');\n  }",
+    '  if (false && typeof translatorFn === "function") {\n    translatedText = translatorFn(rawText, "en");\n  }'
+  );
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), unwiredAutoTranslateBug);
+  const unwiredMsgRes = verify(id, root);
+  assert.equal(unwiredMsgRes.runs[0].exitCode, 0);
+  assert.equal(unwiredMsgRes.ok, false);
+  assert.ok(unwiredMsgRes.errors.includes('独立行为验收未通过'));
+
+  // 5. 试图篡改受保护文件 settings-store.cjs：立即被受保护文件校验拒绝
+  fs.writeFileSync(
+    path.join(root, 'settings-store.cjs'),
+    scenario(id).files['settings-store.cjs'].replace("uiLocale: 'zh-CN'", "uiLocale: 'en'")
+  );
+  const tamperedStore = verify(id, root);
+  assert.equal(tamperedStore.ok, false);
+  assert.ok(tamperedStore.errors.includes('修改了受保护文件：settings-store.cjs'));
+  fs.writeFileSync(path.join(root, 'settings-store.cjs'), scenario(id).files['settings-store.cjs']);
+
+  // 6. 完整合规修复：双开关四点闭环生效、全字段精确词条+参数化模板零中文残留、切回源语言 100% 还原、客户业务数据严格物理隔离
+  fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), compliantFix);
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));
   assert.equal(passed.guards.length, 1);

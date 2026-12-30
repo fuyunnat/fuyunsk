@@ -1100,7 +1100,7 @@ test('三十六轮升级：98轮实战复盘十三份规范（禁单页伪装全
 
   const evalIds = agentEval.main(['list']).map(item => item.id);
   assert.ok(evalIds.includes('paginated-batch-fake-full-and-quota-zero'), '缺少 Probe-6 分页假全量与零配额考题');
-  assert.equal(evalIds.length, 10);
+  assert.ok(evalIds.length >= 10);
 
   assert.match(read('references/frontend-interface-quality.md'), /严禁单页拉取伪装全量批处理\/导出，下拉字典禁首屏截断且跨页勾选对齐已选全集/);
   assert.match(read('references/frontend-interface-quality.md'), /批量导入默认多文件合并且超阈值切内存队列卡，长编码串命中片段须独立视觉高亮分层/);
@@ -1127,4 +1127,44 @@ test('三十六轮升级：98轮实战复盘十三份规范（禁单页伪装全
   assert.match(read('references/bugfix-fast-loop.md'), /多轮消息历史裁剪严守“请求-响应成对原子剔除”与角色交替自检，确定性拒绝与连环同因错误立即硬熔断/);
   assert.match(read('references/project-understanding.md'), /技术栈与依赖咨询优先直读包管理清单，Shell 递归检索内联 `rg\/grep -I` 自适应降级并排除全栈编译缓存/);
   assert.match(read('references/source-policy.md'), /三十六轮 12-24 12:25 至 12-27 19:52 八段九十八轮实战深度复盘与 `Probe-6` 假全量及零配额对抗考题补强/);
+});
+
+test('三十七轮升级：140轮实战复盘十九份规范（假开关四点追踪与多语言禁贪心污染客户数据/界面彻底小白化与开箱复制客户说明/外部扣款未决锁单与宽表TEXT防1118/秒级报表O1投影与动态插桩零分配/值返回defer具名回写与预检禁吞无权限/成熟工具逐字节对拍沿用原名与OpenAPI聚合/版本var注入与CDN400定性及远端分叉防误推/付费平台四步反欺诈背调与业务未通首句直答）及 Probe-7 考题落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedLineBytes <= 1800, `活跃参考文档单行超 1800B：${composeResult.maxObservedLineBytes}`);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 45000, `精简摘要超出 45KB：${composeResult.budgets.compactSummary.bytes}`);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.includes('i18n-no-greedy-corruption-and-config-wire'), '缺少 Probe-7 多语言防污染与假开关考题');
+  assert.ok(evalIds.length >= 11);
+
+  assert.match(read('references/configuration-localization.md'), /严禁空壳假开关与只存不读配置，多模块枚举与外部引擎版本号单一权威同源/);
+  assert.match(read('references/configuration-localization.md'), /多语言严禁单字词片贪心拼接与污染用户业务数据，交付必过五维覆盖与全路由源语种零残留门禁/);
+  assert.match(read('references/frontend-interface-quality.md'), /导出主按钮直达成功完整产物并解耦筛选，高危按钮物理隔离、防死按钮、工具栏定宽与窄屏会话菜单防截断/);
+  assert.match(read('references/content-writing-quality.md'), /界面彻底小白化（零底层协议码裸露与渐进折叠）及客户向操作说明“开箱即复制”四禁两必/);
+  assert.match(read('references/ui-visual-verification.md'), /多语言长词膨胀在 `1280x800` 标准桌面视口下的防撞车与横向零溢出实测/);
+  assert.match(read('references/code-craft.md'), /不可逆外部扣款“未决态默认锁定”防双付、掉线禁返假布尔、两阶段单节点保底重试与开放接口出站零直连硬锁/);
+  assert.match(read('references/code-craft.md'), /URI 模板先展开再解析、自研多路复用流控防死锁、值返回 `defer` 具名回写、脱敏 DTO 禁写回存储与预检禁吞无权限为零值/);
+  assert.match(read('references/performance-baseline.md'), /秒级轮询报表强制事件驱动 `O\(1\)` 内存投影、长连接最小必要信令防重连惊群与动态插桩热路径零分配/);
+  assert.match(read('references/database-upgrade-safety.md'), /全局配置宽表新增字符串列强制 `TEXT` 防 MySQL `1118` 行宽溢出、启动迁移失败严禁吞错带病放行与多存储驱动白名单同步/);
+  assert.match(read('references/behavior-preservation.md'), /集成既有工具 100% 锁死原版逻辑、原名与平铺顺序（跨栈移植必过原版逐字节对拍），单次与批量双入口共享状态机且禁删底层驱动属性/);
+  assert.match(read('references/release-packaging.md'), /编译期版本.*必用可变 `var` 禁 `const`、归档过滤“精确放行先于通配排除”、冒烟目录物理隔离与托管面板“首次建项\+覆盖升级”双指引/);
+  assert.match(read('references/observability-debugging.md'), /套 CDN 报 `nginx 400` 秒级定性、断点恢复禁空刷在途任务日志与远端沙箱出网应用层四步硬预检/);
+  assert.match(read('references/git-team-delivery.md'), /响应“提交远程 main”前必核远端共同祖先防异构分叉覆写，多模块仓库复用既有构建标志/);
+  assert.match(read('references/agentic-execution.md'), /规划态先退后写、分片契约锁死全量枚举与超管双视角参数、后台命令必阻断交互设超时提醒及轮询禁超时穿透/);
+  assert.match(read('references/agentic-execution.md'), /临时探针严守 `set -euo pipefail` 与模块 `internal` 边界、示例配置真机自检，硬件根证书边界立清“三不可行”与常数级签名解耦/);
+  assert.match(read('references/preflight-decision.md'), /第三方黑盒客户端与硬件对接“真实样本取证与本地闭环先行”，异构系统级容器 60 秒基础冒烟与 `--cap-drop=SYS_BOOT` 宿主机隔离/);
+  assert.match(read('references/project-write-boundary.md'), /外部聊天记录与多系统截图仅作诊断参考语料，严禁借参考材料跨仓扩权接管兄弟项目/);
+  assert.match(read('references/novice-clarification.md'), /目标明确禁甩“A\/B 技术路线选择题”替代写码，开工沟通三步对齐、开放接口先问出站归属且子网分 IP 识别首管理地址连续顺排/);
+  assert.match(read('references/diagnosis-feedback-loop.md'), /拆解客户端泛化兜底报错框防单一归因，远程证明排障先读既有沉淀并解耦“前置评估资格”与“硬件上限”，调插件先核宿主总开关/);
+  assert.match(read('references/diagnosis-feedback-loop.md'), /显式锁死单区出口做正交对照实验快速证伪数据源假说，终端地域仿真建立“出口 IP \+ 运营商卡 \+ 坐标 \+ 时区语言 \+ 预授权限”五位一体闭环/);
+  assert.match(read('references/design-testing.md'), /后台开放 OpenAPI 必做多步批处理单步聚合与公开链接绝对 URL 化，动态资源组作业支持“耗尽待命自愈”与克隆全字段继承/);
+  assert.match(read('references/design-testing.md'), /探未知协议严禁前置消耗有锁定期的付费资源（先跑零成本合成输入与白名单状态码断言），调大默认延迟联动测试超时且共享库测试必成对还原/);
+  assert.match(read('references/verification-report.md'), /核心业务未走通首句加粗直答“还不能用”禁拿代码全绿模糊免责，先验绿后勾完成清单且会话终端交付附本地可视化回放剧本/);
+  assert.match(read('references/delivery-feedback.md'), /推荐外部付费平台必过“年限\+社区反查\+实装核验\+不可能三角”四步反欺诈背调，先跑日志错误码统计纠偏且严格标明本机未上云文件/);
+  assert.match(read('references/source-policy.md'), /三十七轮 12-27 20:22 至 12-30 16:40 六段一百四十轮实战深度复盘与 `Probe-7` 多语言防污染及假开关对抗考题补强/);
 });
