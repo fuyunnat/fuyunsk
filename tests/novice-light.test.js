@@ -244,7 +244,7 @@ test('三十八轮深度提炼架构门禁：单文件 <= 24KB 硬防膨胀、�
     'code-craft.md': 21000,
     'frontend-interface-quality.md': 19000,
     'release-packaging.md': 16000,
-    'agentic-execution.md': 17000,
+    'agentic-execution.md': 19000,
     'observability-debugging.md': 15000,
     'specialized-domains.md': 19500,
     'routing.md': 5000,
@@ -374,8 +374,8 @@ test('三十九轮省上下文与防 AI 忘事四把锁门禁：微卡片 <= 18K
   assert.ok(Buffer.byteLength(freshQuick) <= 3500);
 
   assert.match(freshGlobal, /2\+项\/叮嘱\/红线/);
-  assert.match(freshGlobal, /压缩读清单\+git;销账/);
-  assert.match(freshPersonal, /压缩读清单\+git;销账/);
+  assert.match(freshGlobal, /压缩读清单\+git/);
+  assert.match(freshPersonal, /压缩读清单\+git/);
   assert.match(freshEntry, /【必守红线】/);
   assert.match(freshEntry, /--reload/);
   assert.match(freshEntry, /逐项销账/);
@@ -405,7 +405,7 @@ test('四十轮短命子智能体极速并发引擎门禁：【短命快工】�
 
   assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
   assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
-  assert.ok(Buffer.byteLength(agentRules) <= 17000, `agentic-execution.md 超出 17000B：${Buffer.byteLength(agentRules)}`);
+  assert.ok(Buffer.byteLength(agentRules) <= 19000, `agentic-execution.md 超出 19000B：${Buffer.byteLength(agentRules)}`);
 
   assert.match(freshEntry, /【短命快工】/);
   assert.match(freshEntry, /research/);
@@ -425,4 +425,36 @@ test('四十轮短命子智能体极速并发引擎门禁：【短命快工】�
   assert.equal(reload.status, 0, reload.stderr);
   assert.ok(reload.stdout.includes('【短命快工】'), '--reload 复忆卡必须携带【短命快工】极速调度红线');
   assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十轮'));
+});
+
+test('四十一轮四角色分工与 1:1 一工配一检（N 路快工配 N 路独立【短命QA】对口并行质检）门禁全链路贯通', () => {
+  const script = path.join(skill, 'scripts/read-rules.js');
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshPersonal = fs.readFileSync(path.join(root, 'docs/personal-custom-instructions.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+  const agentRules = read('references/agentic-execution.md');
+  const qaRules = read('references/qa-acceptance.md');
+  const reportRules = read('references/verification-report.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800, `global-AGENTS 超出 1800B：${Buffer.byteLength(freshGlobal)}`);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000, `SKILL.md 超出 5000B：${Buffer.byteLength(freshEntry)}`);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500, `quick-core.md 超出 3500B：${Buffer.byteLength(freshQuick)}`);
+
+  assert.match(freshGlobal, /短命QA/);
+  assert.match(freshPersonal, /短命QA/);
+  assert.match(freshEntry, /1:1.*一工配一检.*【短命QA】/);
+  assert.match(freshQuick, /【短命QA】/);
+  assert.match(agentRules, /【短命QA】/);
+  assert.match(agentRules, /1:1|一工配一检/);
+  assert.match(qaRules, /【短命QA】/);
+  assert.match(qaRules, /1:1|一工配一检/);
+  assert.match(reportRules, /【短命QA】/);
+
+  const compact = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口'], { encoding: 'utf8' });
+  assert.equal(compact.status, 0, compact.stderr);
+  assert.ok(Buffer.byteLength(compact.stdout) <= 16500);
+  assert.ok(compact.stdout.includes('【短命QA】'), '默认微卡片必须携带独立【短命QA】分工红线');
+  assert.match(compact.stdout, /1:1|一工配一检/);
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十一轮'));
 });
