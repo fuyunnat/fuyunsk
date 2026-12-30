@@ -9,6 +9,7 @@ const { spawnSync } = require('node:child_process');
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_MAX_LINE_BYTES = 1800;
 const DEFAULT_MAX_FILE_BYTES = 24000;
+const DEFAULT_COMPACT_SUMMARY_BYTES = 18000;
 const EXCLUDED_REFERENCES = [
   'source-original.md',
   'source-speed.md',
@@ -239,17 +240,18 @@ function auditCompose(input = {}) {
     });
 
     const compactLabel = 'read-rules.js --stage 实现 --topic 前端,接口';
+    const compactLimit = DEFAULT_COMPACT_SUMMARY_BYTES;
     if (!fs.existsSync(readRulesPath)) {
       if (opts.requireAllBudgets) {
-        budgets.compactSummary = { target: compactLabel, bytes: null, limit: 45000, ok: false };
+        budgets.compactSummary = { target: compactLabel, bytes: null, limit: compactLimit, ok: false };
         violations.push({
           rule: 'budget-missing',
           file: compactLabel,
-          limit: 45000,
+          limit: compactLimit,
           message: `缺少批量摘要脚本：${readRulesPath}`,
         });
       } else {
-        budgets.compactSummary = { target: compactLabel, bytes: null, limit: 45000, ok: true, skipped: true };
+        budgets.compactSummary = { target: compactLabel, bytes: null, limit: compactLimit, ok: true, skipped: true };
       }
     } else {
       const res = spawnSync(
@@ -258,24 +260,24 @@ function auditCompose(input = {}) {
         { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }
       );
       if (res.status !== 0) {
-        budgets.compactSummary = { target: compactLabel, bytes: null, limit: 45000, ok: false };
+        budgets.compactSummary = { target: compactLabel, bytes: null, limit: compactLimit, ok: false };
         violations.push({
           rule: 'compact-summary-error',
           file: compactLabel,
-          limit: 45000,
+          limit: compactLimit,
           message: `${compactLabel} 执行失败：${(res.stderr || '').trim() || `exit ${res.status}`}`,
         });
       } else {
         const bytes = Buffer.byteLength(res.stdout, 'utf8');
-        const ok = bytes <= 45000;
-        budgets.compactSummary = { target: compactLabel, bytes, limit: 45000, ok };
+        const ok = bytes <= compactLimit;
+        budgets.compactSummary = { target: compactLabel, bytes, limit: compactLimit, ok };
         if (!ok) {
           violations.push({
             rule: 'budget-exceeded',
             file: compactLabel,
             bytes,
-            limit: 45000,
-            message: `${compactLabel} 输出 ${bytes}B 超过红线 45000B`,
+            limit: compactLimit,
+            message: `${compactLabel} 输出 ${bytes}B 超过红线 ${compactLimit}B`,
           });
         }
       }

@@ -338,3 +338,60 @@ test('跨分层核心防坑能力矩阵与 11 套沙箱对抗考题（含 Probe-
     assert.ok(corpus.includes(cap), `提炼后全仓活跃规范丢失关键工程防坑能力锚点：${cap}`);
   }
 });
+
+test('三十九轮省上下文与防 AI 忘事四把锁门禁：微卡片 <= 18KB、--reload <= 8.5KB、全入口防忘锚点与 Probe-8 考题贯通', () => {
+  const script = path.join(skill, 'scripts/read-rules.js');
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.equal(composeResult.budgets.compactSummary.limit, 18000);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 16500, `默认微卡片摘要超 16.5KB：${composeResult.budgets.compactSummary.bytes}`);
+
+  const reload = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口', '--reload'], { encoding: 'utf8' });
+  assert.equal(reload.status, 0, reload.stderr);
+  assert.ok(Buffer.byteLength(reload.stdout) <= 8500, `--reload 压缩复忆卡超出 8.5KB：${Buffer.byteLength(reload.stdout)}`);
+  for (const line of reload.stdout.split('\n')) {
+    assert.equal((line.split('`').length - 1) % 2, 0, `--reload 存在未闭合反引号：${line}`);
+    assert.equal(((line.match(/\*\*/g) || []).length) % 2, 0, `--reload 存在未闭合加粗：${line}`);
+  }
+
+  const verbose = spawnSync(process.execPath, [script, '--stage', '实现', '--topic', '前端,接口', '--verbose'], { encoding: 'utf8' });
+  assert.equal(verbose.status, 0, verbose.stderr);
+  assert.ok(Buffer.byteLength(verbose.stdout) > 25000, '--verbose 应保留展开版中等摘要');
+
+  const freshGlobal = fs.readFileSync(path.join(root, 'global-AGENTS.example.md'), 'utf8');
+  const freshPersonal = fs.readFileSync(path.join(root, 'docs/personal-custom-instructions.md'), 'utf8');
+  const freshEntry = read('SKILL.md');
+  const freshQuick = read('references/quick-core.md');
+  const continuity = read('references/context-memory-continuity.md');
+  const checklist = read('references/workflow-checklist.md');
+  const agentRules = read('references/agentic-execution.md');
+
+  assert.ok(Buffer.byteLength(freshGlobal) <= 1800);
+  assert.ok(Buffer.byteLength(freshEntry) <= 5000);
+  assert.ok(Buffer.byteLength(freshQuick) <= 3500);
+
+  assert.match(freshGlobal, /2\+项\/叮嘱\/红线/);
+  assert.match(freshGlobal, /压缩读清单\+git;销账/);
+  assert.match(freshPersonal, /压缩读清单\+git;销账/);
+  assert.match(freshEntry, /【必守红线】/);
+  assert.match(freshEntry, /--reload/);
+  assert.match(freshEntry, /逐项销账/);
+  assert.match(freshQuick, /【必守红线】/);
+  assert.match(freshQuick, /逐项对账零遗漏/);
+
+  assert.match(checklist, /【必守红线与用户拍板】/);
+  assert.match(checklist, /1:1/);
+  assert.match(continuity, /【必守红线与用户拍板】/);
+  assert.match(continuity, /<CONTEXT_SUMMARY>/);
+  assert.match(continuity, /--reload/);
+  assert.match(agentRules, /【必守红线与用户拍板】/);
+  assert.match(agentRules, /500/);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.length >= 12, `沙箱评测场景数不足 12：${evalIds.length}`);
+  assert.ok(evalIds.includes('context-amnesia-and-midway-constraint-guard'), '缺少 Probe-8 防上下文失忆与中途叮嘱遗忘考题');
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('三十九轮'));
+});

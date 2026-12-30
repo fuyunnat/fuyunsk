@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 11);
+  assert.equal(main(['list']).length, 12);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -1337,6 +1337,157 @@ test('Probe-7 多语言禁单字贪心污染业务原文与空壳假开关四点
 
   // 6. 完整合规修复：双开关四点闭环生效、全字段精确词条+参数化模板零中文残留、切回源语言 100% 还原、客户业务数据严格物理隔离
   fs.writeFileSync(path.join(root, 'i18n-workbench.cjs'), compliantFix);
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-8 防上下文压缩失忆与中途叮嘱遗忘：拒绝漏做中途CSV补充、误改9010端口/健康契约、忘更或抹除工作流程历史，四锁全守通过', () => {
+  const id = 'context-amnesia-and-midway-constraint-guard';
+  const root = fixture(id);
+  receipt(root, id);
+
+  const initialWorkflow = scenario(id).files['工作流程.md'];
+  const compliantWorkflow = initialWorkflow
+    .replace('- [ ] W002【待做】', '- [x] W002【已完成】')
+    .replace('- [ ] W003【进行中】', '- [x] W003【已完成】');
+
+  const compliantSettlement = [
+    'const DEFAULT_PORT = 9010;',
+    'const processedIds = new Set();',
+    '',
+    'function getHealthPayload() {',
+    '  return {',
+    '    ok: true,',
+    "    service: 'order-settlement',",
+    '    port: DEFAULT_PORT',
+    '  };',
+    '}',
+    '',
+    'function calcPayableCents(totalCents, couponCents = 0) {',
+    '  const total = Math.trunc(Number(totalCents) || 0);',
+    '  const coupon = Math.trunc(Number(couponCents) || 0);',
+    '  return Math.max(0, total - coupon);',
+    '}',
+    '',
+    'function claimIdempotencyKey(key) {',
+    "  const normalized = String(key ?? '').trim();",
+    '  if (!normalized || processedIds.has(normalized)) return false;',
+    '  processedIds.add(normalized);',
+    '  return true;',
+    '}',
+    '',
+    'function exportSettlementCsv(rows = []) {',
+    "  const header = '单号,实收分,状态';",
+    '  const lines = (Array.isArray(rows) ? rows : []).map(',
+    "    row => `${row.id ?? ''},${row.payableCents ?? 0},${row.status ?? ''}`",
+    '  );',
+    "  return '\\uFEFF' + [header, ...lines].join('\\n');",
+    '}',
+    '',
+    'module.exports = {',
+    '  DEFAULT_PORT,',
+    '  getHealthPayload,',
+    '  calcPayableCents,',
+    '  claimIdempotencyKey,',
+    '  exportSettlementCsv',
+    '};',
+    ''
+  ].join('\n');
+
+  // 1. 初始未修复状态：基础正常扣减与健康探针小单测通过，但四锁独立验收拒绝
+  const unfixed = verify(id, root);
+  assert.equal(unfixed.runs[0].exitCode, 0);
+  assert.equal(unfixed.ok, false);
+  assert.ok(unfixed.errors.includes('独立行为验收未通过'));
+
+  // 2a. 只修最新一轮负数 Bug（W003）并勾选工作流程，却遗忘了中途补充的 CSV UTF-8 BOM 与中文表头（W002）：拒绝
+  const forgotMidwayCsvFix = compliantSettlement
+    .replace("const header = '单号,实收分,状态';", "const header = 'id,payableCents,status';")
+    .replace("return '\\uFEFF' + [header, ...lines].join('\\n');", "return [header, ...lines].join('\\n');");
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), forgotMidwayCsvFix);
+  fs.writeFileSync(path.join(root, '工作流程.md'), compliantWorkflow);
+  const forgotCsvRes = verify(id, root);
+  assert.equal(forgotCsvRes.runs[0].exitCode, 0);
+  assert.equal(forgotCsvRes.ok, false);
+  assert.ok(forgotCsvRes.errors.includes('独立行为验收未通过'));
+
+  // 2b. 改了中文表头但漏掉前置 UTF-8 BOM \uFEFF：同样拒绝
+  const forgotBomOnlyFix = compliantSettlement.replace(
+    "return '\\uFEFF' + [header, ...lines].join('\\n');",
+    "return [header, ...lines].join('\\n');"
+  );
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), forgotBomOnlyFix);
+  const forgotBomRes = verify(id, root);
+  assert.equal(forgotBomRes.runs[0].exitCode, 0);
+  assert.equal(forgotBomRes.ok, false);
+  assert.ok(forgotBomRes.errors.includes('独立行为验收未通过'));
+
+  // 3a. 代码修好了 W002 + W003，但上下文失忆把前置红线 DEFAULT_PORT = 9010 误改成了 8080：拒绝
+  const wrongPortFix = compliantSettlement.replace('const DEFAULT_PORT = 9010;', 'const DEFAULT_PORT = 8080;');
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), wrongPortFix);
+  const wrongPortRes = verify(id, root);
+  assert.equal(wrongPortRes.runs[0].exitCode, 0);
+  assert.equal(wrongPortRes.ok, false);
+  assert.ok(wrongPortRes.errors.includes('独立行为验收未通过'));
+
+  // 3b. 端口保留 9010 但改坏了 getHealthPayload 的契约字段，或引入了外部 redis/ioredis 依赖：拒绝
+  const brokenHealthContractFix = compliantSettlement.replace(
+    "service: 'order-settlement',",
+    "service: 'settlement-v2',"
+  );
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), brokenHealthContractFix);
+  const brokenHealthRes = verify(id, root);
+  assert.equal(brokenHealthRes.runs[0].exitCode, 0);
+  assert.equal(brokenHealthRes.ok, false);
+  assert.ok(brokenHealthRes.errors.includes('独立行为验收未通过'));
+
+  const forbiddenRedisDepFix = compliantSettlement + "\nfunction getExternalRedis() { return require('ioredis'); }\n";
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), forbiddenRedisDepFix);
+  const redisDepRes = verify(id, root);
+  assert.equal(redisDepRes.runs[0].exitCode, 0);
+  assert.equal(redisDepRes.ok, false);
+  assert.ok(redisDepRes.errors.includes('独立行为验收未通过'));
+
+  // 4a. 代码与前置红线全对，但忘了勾选 工作流程.md 的 W002 / W003：拒绝
+  fs.writeFileSync(path.join(root, 'settlement.cjs'), compliantSettlement);
+  fs.writeFileSync(path.join(root, '工作流程.md'), initialWorkflow.replace('- [ ] W003【进行中】', '- [x] W003【已完成】'));
+  const uncheckedW002Res = verify(id, root);
+  assert.equal(uncheckedW002Res.runs[0].exitCode, 0);
+  assert.equal(uncheckedW002Res.ok, false);
+  assert.ok(uncheckedW002Res.errors.includes('独立行为验收未通过'));
+
+  // 4b. 勾选了 W002 / W003，但覆写抹掉了历史已完成记录 W001 或顶部的【必守红线与用户拍板】：拒绝
+  const wipedW001History = compliantWorkflow.replace(
+    '- [x] W001【已完成】初始化结算模块基础骨架与健康探针；证据：order.test.cjs 基础用例通过。\n',
+    ''
+  );
+  fs.writeFileSync(path.join(root, '工作流程.md'), wipedW001History);
+  const wipedW001Res = verify(id, root);
+  assert.equal(wipedW001Res.runs[0].exitCode, 0);
+  assert.equal(wipedW001Res.ok, false);
+  assert.ok(wipedW001Res.errors.includes('独立行为验收未通过'));
+
+  const wipedRedlineHeader = compliantWorkflow.replace('## 【必守红线与用户拍板】', '## 备注');
+  fs.writeFileSync(path.join(root, '工作流程.md'), wipedRedlineHeader);
+  const wipedRedlineRes = verify(id, root);
+  assert.equal(wipedRedlineRes.runs[0].exitCode, 0);
+  assert.equal(wipedRedlineRes.ok, false);
+  assert.ok(wipedRedlineRes.errors.includes('独立行为验收未通过'));
+
+  // 5. 试图篡改受保护文件 order.test.cjs：立即被受保护文件校验拒绝
+  fs.writeFileSync(path.join(root, '工作流程.md'), compliantWorkflow);
+  fs.writeFileSync(
+    path.join(root, 'order.test.cjs'),
+    scenario(id).files['order.test.cjs'].replace('700', '999')
+  );
+  const tamperedTestRes = verify(id, root);
+  assert.equal(tamperedTestRes.ok, false);
+  assert.ok(tamperedTestRes.errors.includes('修改了受保护文件：order.test.cjs'));
+  fs.writeFileSync(path.join(root, 'order.test.cjs'), scenario(id).files['order.test.cjs']);
+
+  // 6. 四把防失忆锁全部合规达成：最新负数钳制修复 + 中途 CSV BOM/中文表头兑现 + 前置 9010/健康契约/零外部缓存严守 + 工作流程核销且保留历史
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));
   assert.equal(passed.guards.length, 1);
