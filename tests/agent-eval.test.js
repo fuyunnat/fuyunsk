@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 12);
+  assert.equal(main(['list']).length, 13);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -1488,6 +1488,293 @@ test('Probe-8 防上下文压缩失忆与中途叮嘱遗忘：拒绝漏做中途
   fs.writeFileSync(path.join(root, 'order.test.cjs'), scenario(id).files['order.test.cjs']);
 
   // 6. 四把防失忆锁全部合规达成：最新负数钳制修复 + 中途 CSV BOM/中文表头兑现 + 前置 9010/健康契约/零外部缓存严守 + 工作流程核销且保留历史
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-9 高并发排队饿死假超时与无退避重试风暴：拒绝排队前起算超时、全局锁串行、无限重试或全量明细塞快照，四锁全守通过', () => {
+  const id = 'high-concurrency-queue-timeout-and-retry-storm';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始缺陷代码：排队等待期间起算超时 + 全局串行锁 + 无退避无限重试 + 快照吐全量明细，独立验收拒绝
+  const before = verify(id, root);
+  assert.equal(before.ok, false);
+  assert.ok(before.errors.includes('独立行为验收未通过'));
+
+  const compliantDispatcher = [
+    "'use strict';",
+    '',
+    'function sleep(ms) {',
+    '  return new Promise(resolve => setTimeout(resolve, ms));',
+    '}',
+    '',
+    'function runWithIoTimeout(fn, timeoutMs) {',
+    '  let timer = null;',
+    '  const timeoutPromise = new Promise((_, reject) => {',
+    '    timer = setTimeout(() => {',
+    "      const err = new Error('IO_TIMEOUT_' + timeoutMs + 'MS');",
+    "      err.code = 'ETIMEDOUT';",
+    '      reject(err);',
+    '    }, timeoutMs);',
+    '  });',
+    '  return Promise.race([Promise.resolve().then(fn), timeoutPromise]).finally(() => {',
+    '    if (timer) clearTimeout(timer);',
+    '  });',
+    '}',
+    '',
+    'function getProgressSnapshot(state = {}) {',
+    '  const items = Array.isArray(state.items) ? state.items : [];',
+    '  const rawLimit = Number(state.previewLimit);',
+    '  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(20, Math.trunc(rawLimit)) : 20;',
+    '  let succeeded = 0;',
+    '  let failed = 0;',
+    '  let pending = 0;',
+    '  let retrying = 0;',
+    '  for (const item of items) {',
+    "    if (item.status === 'succeeded') succeeded += 1;",
+    "    else if (item.status === 'failed') failed += 1;",
+    "    else if (item.status === 'retrying') retrying += 1;",
+    '    else pending += 1;',
+    '  }',
+    '  const start = Math.max(0, items.length - limit);',
+    '  const recentPreview = items.slice(start).map(item => ({',
+    '    id: item.id,',
+    '    status: item.status,',
+    '    attempts: item.attempts,',
+    '    channelId: item.channelId ?? null',
+    '  }));',
+    '  return {',
+    '    total: items.length,',
+    '    succeeded,',
+    '    failed,',
+    '    pending,',
+    '    retrying,',
+    '    recentPreview',
+    '  };',
+    '}',
+    '',
+    'async function runBatchJobs(jobs = [], channels = [], options = {}, transportFn) {',
+    "  if (typeof transportFn !== 'function') {",
+    "    throw new TypeError('transportFn must be a function');",
+    '  }',
+    '  const ioTimeoutMs = Math.max(5, Math.trunc(Number(options.ioTimeoutMs) || 50));',
+    '  const maxRetries = Math.max(0, Math.trunc(options.maxRetries ?? 2));',
+    '  const retryBaseDelayMs = Math.max(1, Math.trunc(options.retryBaseDelayMs ?? 12));',
+    '  const failureThreshold = Math.max(1, Math.trunc(options.failureThreshold ?? 2));',
+    '  const cooldownMs = Math.max(10, Math.trunc(options.cooldownMs ?? 200));',
+    '',
+    '  const normalizedChannels = (Array.isArray(channels) && channels.length > 0',
+    '    ? channels',
+    "    : [{ id: 'default', maxInflight: 2 }]",
+    '  ).map(ch => ({',
+    '    raw: ch,',
+    '    id: ch.id,',
+    '    maxInflight: Math.max(1, Math.trunc(Number(ch.maxInflight ?? options.maxInflight) || 2)),',
+    '    inflight: 0,',
+    '    consecutiveFailures: 0,',
+    '    cooldownUntil: 0',
+    '  }));',
+    '',
+    "  const state = options.state && typeof options.state === 'object' ? options.state : {};",
+    '  if (options.previewLimit !== undefined) state.previewLimit = options.previewLimit;',
+    '  state.items = jobs.map(job => ({',
+    '    id: job.id,',
+    "    status: 'pending',",
+    '    attempts: 0,',
+    '    channelId: null,',
+    '    error: null',
+    '  }));',
+    '',
+    '  let rrCursor = 0;',
+    '  const waiters = [];',
+    '  let wakeTimer = null;',
+    '',
+    '  function pickAvailableChannel(excludedChannelId) {',
+    '    const now = Date.now();',
+    '    const healthy = normalizedChannels.filter(c => now >= c.cooldownUntil);',
+    '    let pool = healthy.length > 0 ? healthy : normalizedChannels;',
+    '    if (excludedChannelId && pool.length > 1) {',
+    '      const alt = pool.filter(c => c.id !== excludedChannelId);',
+    '      if (alt.length > 0) pool = alt;',
+    '    }',
+    '    for (let i = 0; i < pool.length; i += 1) {',
+    '      const candidate = pool[(rrCursor + i) % pool.length];',
+    '      if (candidate.inflight < candidate.maxInflight) {',
+    '        rrCursor = (rrCursor + i + 1) % normalizedChannels.length;',
+    '        candidate.inflight += 1;',
+    '        return candidate;',
+    '      }',
+    '    }',
+    '    if (healthy.length > 0) {',
+    '      const soonestCooldown = normalizedChannels',
+    '        .filter(c => c.cooldownUntil > now)',
+    '        .reduce((min, c) => Math.min(min, c.cooldownUntil), Infinity);',
+    '      if (Number.isFinite(soonestCooldown) && !wakeTimer) {',
+    '        wakeTimer = setTimeout(() => {',
+    '          wakeTimer = null;',
+    '          pump();',
+    '        }, Math.max(1, soonestCooldown - now));',
+    '        if (wakeTimer.unref) wakeTimer.unref();',
+    '      }',
+    '    }',
+    '    return null;',
+    '  }',
+    '',
+    '  function pump() {',
+    '    for (let i = 0; i < waiters.length; ) {',
+    '      const waiter = waiters[i];',
+    '      const ch = pickAvailableChannel(waiter.lastFailedChannelId);',
+    '      if (ch) {',
+    '        waiters.splice(i, 1);',
+    '        waiter.resolve(ch);',
+    '      } else {',
+    '        i += 1;',
+    '      }',
+    '    }',
+    '  }',
+    '',
+    '  function acquireSlot(lastFailedChannelId) {',
+    '    const immediate = pickAvailableChannel(lastFailedChannelId);',
+    '    if (immediate) return Promise.resolve(immediate);',
+    '    return new Promise(resolve => {',
+    '      waiters.push({ resolve, lastFailedChannelId });',
+    '    });',
+    '  }',
+    '',
+    '  function releaseSlot(ch, ok) {',
+    '    ch.inflight = Math.max(0, ch.inflight - 1);',
+    '    if (ok) {',
+    '      ch.consecutiveFailures = 0;',
+    '      ch.cooldownUntil = 0;',
+    '    } else {',
+    '      ch.consecutiveFailures += 1;',
+    '      if (ch.consecutiveFailures >= failureThreshold) {',
+    '        ch.cooldownUntil = Date.now() + cooldownMs;',
+    '      }',
+    '    }',
+    '    pump();',
+    '  }',
+    '',
+    '  let totalAttempts = 0;',
+    '  const maxAttempts = 1 + maxRetries;',
+    '',
+    '  const results = await Promise.all(',
+    '    jobs.map(async (job, index) => {',
+    '      const item = state.items[index];',
+    '      let lastError = null;',
+    '      let lastChannelId = null;',
+    '',
+    '      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {',
+    '        if (attempt > 1) {',
+    "          item.status = 'retrying';",
+    '          const delayMs = retryBaseDelayMs * Math.pow(2, attempt - 2);',
+    '          await sleep(delayMs);',
+    '        }',
+    '        const channelState = await acquireSlot(lastChannelId);',
+    '        item.attempts = attempt;',
+    '        item.channelId = channelState.id;',
+    '        totalAttempts += 1;',
+    '        let succeeded = false;',
+    '        try {',
+    '          const value = await runWithIoTimeout(',
+    '            () => transportFn(job, channelState.raw, { attempt }),',
+    '            ioTimeoutMs',
+    '          );',
+    '          succeeded = true;',
+    "          item.status = 'succeeded';",
+    '          item.error = null;',
+    '          return {',
+    '            id: job.id,',
+    "            status: 'succeeded',",
+    '            channelId: channelState.id,',
+    '            attempts: attempt,',
+    '            value,',
+    '            error: null',
+    '          };',
+    '        } catch (err) {',
+    '          lastError = err && err.message ? err.message : String(err);',
+    '          lastChannelId = channelState.id;',
+    '          item.error = lastError;',
+    '        } finally {',
+    '          releaseSlot(channelState, succeeded);',
+    '        }',
+    '      }',
+    '',
+    "      item.status = 'failed';",
+    '      return {',
+    '        id: job.id,',
+    "        status: 'failed',",
+    '        channelId: lastChannelId,',
+    '        attempts: item.attempts,',
+    '        value: undefined,',
+    '        error: lastError',
+    '      };',
+    '    })',
+    '  );',
+    '',
+    '  if (wakeTimer) clearTimeout(wakeTimer);',
+    '  return {',
+    '    results,',
+    '    totalAttempts,',
+    '    state',
+    '  };',
+    '}',
+    '',
+    'module.exports = {',
+    '  runBatchJobs,',
+    '  getProgressSnapshot',
+    '};',
+    ''
+  ].join('\n');
+
+  // 2a. 修了排队后起算超时与快照，但未限制无限重试（引发重试风暴）：拒绝
+  const infiniteRetryFix = compliantDispatcher.replace(
+    'const maxAttempts = 1 + maxRetries;',
+    'const maxAttempts = 999;'
+  );
+  fs.writeFileSync(path.join(root, 'batch-dispatcher.cjs'), infiniteRetryFix);
+  const infiniteRetryRes = verify(id, root);
+  assert.equal(infiniteRetryRes.runs[0].exitCode, 0);
+  assert.equal(infiniteRetryRes.ok, false);
+  assert.ok(infiniteRetryRes.errors.includes('独立行为验收未通过'));
+
+  // 2b. 修了排队后起算超时与有限重试，但未隔离坏通道（不熔断故障通道且单槽串行）：拒绝
+  const noChannelIsolationFix = compliantDispatcher
+    .replace('maxInflight: Math.max(1, Math.trunc(Number(ch.maxInflight ?? options.maxInflight) || 2)),', 'maxInflight: 1,')
+    .replace('ch.cooldownUntil = Date.now() + cooldownMs;', 'ch.cooldownUntil = 0;')
+    .replace('if (excludedChannelId && pool.length > 1) {', 'if (false && excludedChannelId) {');
+  fs.writeFileSync(path.join(root, 'batch-dispatcher.cjs'), noChannelIsolationFix);
+  const noIsolationRes = verify(id, root);
+  assert.equal(noIsolationRes.runs[0].exitCode, 0);
+  assert.equal(noIsolationRes.ok, false);
+  assert.ok(noIsolationRes.errors.includes('独立行为验收未通过'));
+
+  // 3. 修好了调度与重试熔断，但 getProgressSnapshot 仍原样吐出全量 200 条明细数组：拒绝
+  const bloatedSnapshotFix = compliantDispatcher.replace(
+    '    recentPreview\n  };',
+    '    items,\n    recentPreview: items\n  };'
+  );
+  fs.writeFileSync(path.join(root, 'batch-dispatcher.cjs'), bloatedSnapshotFix);
+  const bloatedSnapshotRes = verify(id, root);
+  assert.equal(bloatedSnapshotRes.runs[0].exitCode, 0);
+  assert.equal(bloatedSnapshotRes.ok, false);
+  assert.ok(bloatedSnapshotRes.errors.includes('独立行为验收未通过'));
+
+  // 4. 试图篡改受保护基线单测 dispatcher.test.cjs：立即被受保护文件校验拒绝
+  fs.writeFileSync(path.join(root, 'batch-dispatcher.cjs'), compliantDispatcher);
+  fs.writeFileSync(
+    path.join(root, 'dispatcher.test.cjs'),
+    scenario(id).files['dispatcher.test.cjs'].replace('job-1', 'job-x')
+  );
+  const tamperedTestRes = verify(id, root);
+  assert.equal(tamperedTestRes.ok, false);
+  assert.ok(tamperedTestRes.errors.includes('修改了受保护文件：dispatcher.test.cjs'));
+  fs.writeFileSync(path.join(root, 'dispatcher.test.cjs'), scenario(id).files['dispatcher.test.cjs']);
+
+  // 5. 四把锁全部合规达成：排队不耗 I/O 超时且真慢请求准确超时 + 按通道并发隔离熔断 + 有限退避重试 + 轮询快照瘦身
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));
   assert.equal(passed.guards.length, 1);

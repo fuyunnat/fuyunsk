@@ -458,3 +458,28 @@ test('四十一轮四角色分工与 1:1 一工配一检（N 路快工配 N 路�
   assert.match(compact.stdout, /1:1|一工配一检/);
   assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十一轮'));
 });
+
+test('四十二轮跨年 131 轮实战复盘九组防坑能力与第 13 套 Probe-9 高并发排队超时及重试风暴考题落盘且零破预算', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedFileBytes <= 24000);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 18000);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.length >= 13, `沙箱评测场景数不足 13：${evalIds.length}`);
+  assert.ok(evalIds.includes('high-concurrency-queue-timeout-and-retry-storm'), '缺少 Probe-9 高并发排队超时与重试风暴考题');
+
+  assert.match(read('references/performance-baseline.md'), /排队|令牌/);
+  assert.match(read('references/performance-baseline.md'), /退避/);
+  assert.match(read('references/code-craft.md'), /text\/event-stream|SSE/);
+  assert.match(read('references/code-craft.md'), /198\.18\.0\.0\/15|Fake-IP/);
+  assert.match(read('references/agentic-execution.md'), /maxdepth/);
+  assert.match(read('references/observability-debugging.md'), /TUN/);
+  assert.match(read('references/delivery-feedback.md'), /线上/);
+  assert.match(read('references/release-packaging.md'), /ffprobe/);
+  assert.match(read('references/specialized-domains.md'), /TaskbarCreated/);
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十二轮'));
+});
