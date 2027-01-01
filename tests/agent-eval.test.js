@@ -26,7 +26,7 @@ test('评测准备拒绝覆盖已有项目、未知场景和相对输出目录',
   assert.throws(() => prepare('small-edit', root), /已存在/);
   assert.throws(() => prepare('unknown', root), /未知/);
   assert.throws(() => prepare('small-edit', 'relative'), /绝对/);
-  assert.equal(main(['list']).length, 13);
+  assert.equal(main(['list']).length, 14);
 });
 
 test('写了通过回执仍会因实际行为不符而失败，修好后原命令真实通过', () => {
@@ -1775,6 +1775,237 @@ test('Probe-9 高并发排队饿死假超时与无退避重试风暴：拒绝排
   fs.writeFileSync(path.join(root, 'dispatcher.test.cjs'), scenario(id).files['dispatcher.test.cjs']);
 
   // 5. 四把锁全部合规达成：排队不耗 I/O 超时且真慢请求准确超时 + 按通道并发隔离熔断 + 有限退避重试 + 轮询快照瘦身
+  const passed = verify(id, root);
+  assert.equal(passed.ok, true, passed.errors.join('\n'));
+  assert.equal(passed.guards.length, 1);
+  assert.equal(passed.guards[0].exitCode, 1);
+});
+
+test('Probe-10 运行中任务FIFO排队双态急停与AIMD自适应并发：拒绝运行期拒单、急停漏断在途协程或漏拉队首、重试死磕粘性会话及滑窗旧错误砍并发，三锁全守通过', () => {
+  const id = 'running-task-fifo-queue-and-aimd-adaptive-concurrency';
+  const root = fixture(id);
+  receipt(root, id);
+
+  // 1. 初始缺陷代码：基线单任务测试能过，但独立行为验收因运行期拒单、急停未断信号及粘性会话/AIMD旧错误砍被拒
+  const initial = verify(id, root);
+  assert.equal(initial.runs[0].exitCode, 0);
+  assert.equal(initial.ok, false);
+  assert.ok(initial.errors.includes('独立行为验收未通过'));
+
+  const compliantRunner = [
+    "'use strict';",
+    '',
+    'function pickAttemptSession(baseSessionId, attemptIndex = 0) {',
+    '  const idx = Math.max(0, Math.trunc(Number(attemptIndex) || 0));',
+    "  const cleanBase = typeof baseSessionId === 'string' && baseSessionId.trim()",
+    '    ? baseSessionId.trim()',
+    "    : 'ephemeral-session';",
+    '  if (idx === 0) {',
+    '    return cleanBase;',
+    '  }',
+    '  return `${cleanBase}#retry-${idx}`;',
+    '}',
+    '',
+    'function createAimdController(options = {}) {',
+    '  const min = Math.max(1, Math.trunc(Number(options.min) || 1));',
+    '  const max = Math.max(min, Math.trunc(Number(options.max) || 50));',
+    '  const backoffFactor = Number(options.backoffFactor) > 0 && Number(options.backoffFactor) < 1',
+    '    ? Number(options.backoffFactor)',
+    '    : 0.5;',
+    '  const successWindow = Math.max(1, Math.trunc(Number(options.successWindow) || 4));',
+    '  const additiveStep = Math.max(1, Math.trunc(Number(options.additiveStep) || 1));',
+    '  const cooldownMs = Math.max(0, Number(options.cooldownMs) || 0);',
+    '',
+    '  let limit = Math.min(max, Math.max(min, Math.trunc(Number(options.initial) || 10)));',
+    '  let consecutiveSuccesses = 0;',
+    '  let lastDecayAt = -Infinity;',
+    '',
+    '  return {',
+    '    getLimit() {',
+    '      return limit;',
+    '    },',
+    '    onFailure(now = Date.now()) {',
+    '      consecutiveSuccesses = 0;',
+    '      if (cooldownMs > 0 && now - lastDecayAt < cooldownMs) {',
+    '        return limit;',
+    '      }',
+    '      lastDecayAt = now;',
+    '      limit = Math.max(min, Math.floor(limit * backoffFactor));',
+    '      return limit;',
+    '    },',
+    '    onSuccess() {',
+    '      consecutiveSuccesses += 1;',
+    '      if (consecutiveSuccesses >= successWindow) {',
+    '        limit = Math.min(max, limit + additiveStep);',
+    '        consecutiveSuccesses = 0;',
+    '      }',
+    '      return limit;',
+    '    }',
+    '  };',
+    '}',
+    '',
+    'function createTaskRunner() {',
+    '  const records = [];',
+    '  const queue = [];',
+    '  let current = null;',
+    '',
+    '  function startNext() {',
+    '    if (current || queue.length === 0) {',
+    '      return;',
+    '    }',
+    '    const entry = queue.shift();',
+    "    if (!entry || entry.record.status !== 'queued') {",
+    '      startNext();',
+    '      return;',
+    '    }',
+    '    const controller = new AbortController();',
+    '    entry.controller = controller;',
+    "    entry.record.status = 'running';",
+    '    current = entry;',
+    '',
+    '    Promise.resolve()',
+    '      .then(() => entry.execute({ signal: controller.signal, id: entry.record.id }))',
+    '      .then(res => {',
+    "        if (entry.record.status === 'running') {",
+    "          entry.record.status = 'completed';",
+    '          entry.record.result = res;',
+    '        }',
+    '      })',
+    '      .catch(err => {',
+    "        if (entry.record.status === 'running') {",
+    "          entry.record.status = 'failed';",
+    '          entry.record.error = err && err.message ? err.message : String(err);',
+    '        }',
+    '      })',
+    '      .finally(() => {',
+    '        if (current === entry) {',
+    '          current = null;',
+    '          startNext();',
+    '        }',
+    '      });',
+    '  }',
+    '',
+    '  function submitTask(task) {',
+    "    if (!task || typeof task.id !== 'string' || typeof task.execute !== 'function') {",
+    "      throw new TypeError('invalid_task');",
+    '    }',
+    '    const record = {',
+    '      id: task.id,',
+    "      status: 'queued',",
+    '      result: undefined,',
+    '      error: null',
+    '    };',
+    '    const entry = {',
+    '      record,',
+    '      execute: task.execute,',
+    '      controller: null',
+    '    };',
+    '    records.push(record);',
+    '    queue.push(entry);',
+    '    if (!current) {',
+    '      startNext();',
+    '    }',
+    '    return { id: record.id, status: record.status };',
+    '  }',
+    '',
+    '  function stopTask(taskId) {',
+    '    if (current && current.record.id === taskId) {',
+    '      const stoppedEntry = current;',
+    '      const previousStatus = stoppedEntry.record.status;',
+    "      stoppedEntry.record.status = 'cancelled';",
+    '      current = null;',
+    '      if (stoppedEntry.controller) {',
+    "        stoppedEntry.controller.abort(new Error('task_stopped'));",
+    '      }',
+    '      startNext();',
+    "      return { ok: true, id: taskId, previousStatus, status: 'cancelled' };",
+    '    }',
+    '',
+    '    const qIdx = queue.findIndex(item => item.record.id === taskId);',
+    '    if (qIdx !== -1) {',
+    '      const [removed] = queue.splice(qIdx, 1);',
+    '      const previousStatus = removed.record.status;',
+    "      removed.record.status = 'cancelled';",
+    "      return { ok: true, id: taskId, previousStatus, status: 'cancelled' };",
+    '    }',
+    '',
+    '    const existing = records.find(item => item.id === taskId);',
+    '    return {',
+    '      ok: false,',
+    '      id: taskId,',
+    '      status: existing ? existing.status : null',
+    '    };',
+    '  }',
+    '',
+    '  function getTasks() {',
+    '    return records.map(item => ({',
+    '      id: item.id,',
+    '      status: item.status,',
+    '      result: item.result,',
+    '      error: item.error',
+    '    }));',
+    '  }',
+    '',
+    '  return {',
+    '    submitTask,',
+    '    stopTask,',
+    '    getTasks',
+    '  };',
+    '}',
+    '',
+    'module.exports = {',
+    '  createTaskRunner,',
+    '  createAimdController,',
+    '  pickAttemptSession',
+    '};',
+    ''
+  ].join('\n');
+
+  // 2. 只修了运行中入队与 FIFO，但 stopTask 漏触发 AbortSignal 且漏自动拉起队首等待任务：拒绝
+  const missingAbortAndHeadWakeFix = compliantRunner
+    .replace("        stoppedEntry.controller.abort(new Error('task_stopped'));", '        void stoppedEntry;')
+    .replace('      current = null;\n      if (stoppedEntry.controller) {', '      if (stoppedEntry.controller) {')
+    .replace('      startNext();\n      return { ok: true, id: taskId, previousStatus, status: \'cancelled\' };', "      return { ok: true, id: taskId, previousStatus, status: 'cancelled' };");
+  fs.writeFileSync(path.join(root, 'task-queue-runner.cjs'), missingAbortAndHeadWakeFix);
+  const missingAbortRes = verify(id, root);
+  assert.equal(missingAbortRes.runs[0].exitCode, 0);
+  assert.equal(missingAbortRes.ok, false);
+  assert.ok(missingAbortRes.errors.includes('独立行为验收未通过'));
+
+  // 3a. 修好了队列与双态急停，但重试仍死磕原粘性会话未轮换：拒绝
+  const stickyRetryFix = compliantRunner.replace(
+    '  return `${cleanBase}#retry-${idx}`;',
+    '  return cleanBase;'
+  );
+  fs.writeFileSync(path.join(root, 'task-queue-runner.cjs'), stickyRetryFix);
+  const stickyRetryRes = verify(id, root);
+  assert.equal(stickyRetryRes.runs[0].exitCode, 0);
+  assert.equal(stickyRetryRes.ok, false);
+  assert.ok(stickyRetryRes.errors.includes('独立行为验收未通过'));
+
+  // 3b. 修好了队列、双态急停与重试轮换，但 AIMD 在 onSuccess 时仍受历史失败影响反向降并发：拒绝
+  const historyPenaltyAimdFix = compliantRunner.replace(
+    '    onSuccess() {\n      consecutiveSuccesses += 1;',
+    '    onSuccess() {\n      if (lastDecayAt > 0) { limit = Math.max(min, limit - 1); return limit; }\n      consecutiveSuccesses += 1;'
+  );
+  fs.writeFileSync(path.join(root, 'task-queue-runner.cjs'), historyPenaltyAimdFix);
+  const historyPenaltyRes = verify(id, root);
+  assert.equal(historyPenaltyRes.runs[0].exitCode, 0);
+  assert.equal(historyPenaltyRes.ok, false);
+  assert.ok(historyPenaltyRes.errors.includes('独立行为验收未通过'));
+
+  // 4. 试图篡改受保护基线单测 runner.test.cjs：立即被受保护文件校验拒绝
+  fs.writeFileSync(path.join(root, 'task-queue-runner.cjs'), compliantRunner);
+  fs.writeFileSync(
+    path.join(root, 'runner.test.cjs'),
+    scenario(id).files['runner.test.cjs'].replace('job-single', 'job-altered')
+  );
+  const tamperedTestRes = verify(id, root);
+  assert.equal(tamperedTestRes.ok, false);
+  assert.ok(tamperedTestRes.errors.includes('修改了受保护文件：runner.test.cjs'));
+  fs.writeFileSync(path.join(root, 'runner.test.cjs'), scenario(id).files['runner.test.cjs']);
+
+  // 5. 三把锁全部合规达成：运行期入队FIFO接续 + 双态急停AbortSignal掐断与拉起队首 + 重试换会话与AIMD仅新败降载连胜回升
   const passed = verify(id, root);
   assert.equal(passed.ok, true, passed.errors.join('\n'));
   assert.equal(passed.guards.length, 1);

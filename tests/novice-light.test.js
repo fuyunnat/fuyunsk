@@ -483,3 +483,25 @@ test('四十二轮跨年 131 轮实战复盘九组防坑能力与第 13 套 Prob
   assert.match(read('references/specialized-domains.md'), /TaskbarCreated/);
   assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十二轮'));
 });
+
+test('四十三轮晚间 15 轮实战复盘五组防坑能力（运行期FIFO排队急停/AIMD自适应并发/大载荷五关与Nginx查include/禁重打百MB全量包/关云同步清存量）与第 14 套 Probe-10 考题落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedFileBytes <= 24000);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 18000);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.length >= 14, `沙箱评测场景数不足 14：${evalIds.length}`);
+  assert.ok(evalIds.includes('running-task-fifo-queue-and-aimd-adaptive-concurrency'), '缺少 Probe-10 任务运行期排队急停与 AIMD 自适应并发考题');
+
+  assert.match(read('references/code-craft.md'), /FIFO/);
+  assert.match(read('references/frontend-interface-quality.md'), /排队/);
+  assert.match(read('references/performance-baseline.md'), /AIMD/);
+  assert.match(read('references/configuration-localization.md'), /max_allowed_packet|include/);
+  assert.match(read('references/release-packaging.md'), /--previous-package|增量包/);
+  assert.match(read('references/delivery-feedback.md'), /完整/);
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十三轮'));
+});
