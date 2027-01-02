@@ -505,3 +505,28 @@ test('四十三轮晚间 15 轮实战复盘五组防坑能力（运行期FIFO排
   assert.match(read('references/delivery-feedback.md'), /完整/);
   assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十三轮'));
 });
+
+test('四十四轮 110 轮实战复盘五组防坑能力（截断预览summary聚合与translate防崩/cooldownUntil跨批硬锁/锁外异步与双池三层隔离/BaseURL剥路由与明细保粒度/虚拟网卡签名DLL与安卓6h配额）及第 15 套 Probe-11 考题落盘', () => {
+  const { auditCompose } = require('../scripts/compose-audit');
+  const agentEval = require('../scripts/agent-eval');
+
+  const composeResult = auditCompose();
+  assert.equal(composeResult.ok, true, JSON.stringify(composeResult.violations, null, 2));
+  assert.ok(composeResult.maxObservedFileBytes <= 24000);
+  assert.ok(composeResult.budgets.compactSummary.bytes <= 18000);
+
+  const evalIds = agentEval.main(['list']).map(item => item.id);
+  assert.ok(evalIds.length >= 15, `沙箱评测场景数不足 15：${evalIds.length}`);
+  assert.ok(evalIds.includes('cooldown-hard-lock-and-truncated-preview-aggregate-count'), '缺少 Probe-11 冷却跨批硬锁与截断预览全量聚合计数考题');
+
+  assert.match(read('references/frontend-interface-quality.md'), /summary/);
+  assert.match(read('references/frontend-interface-quality.md'), /translate="no"/);
+  assert.match(read('references/code-craft.md'), /cooldownUntil/);
+  assert.match(read('references/code-craft.md'), /ASCII/);
+  assert.match(read('references/performance-baseline.md'), /abort|Canceled/i);
+  assert.match(read('references/configuration-localization.md'), /BaseURL|#/);
+  assert.match(read('references/release-packaging.md'), /null_glob|SQLite/);
+  assert.match(read('references/delivery-feedback.md'), /汇总|SAFETY/);
+  assert.match(read('references/specialized-domains.md'), /Dnscache/);
+  assert.ok(fs.readFileSync(path.join(root, 'docs/evolution-history.md'), 'utf8').includes('四十四轮'));
+});
